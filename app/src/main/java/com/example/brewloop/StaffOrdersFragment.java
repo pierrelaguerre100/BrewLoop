@@ -54,6 +54,24 @@ public class StaffOrdersFragment extends Fragment {
         readyCount = view.findViewById(R.id.textStaffReadyCount);
         connectionText = view.findViewById(R.id.textStaffConnection);
 
+        // Staff sign out button
+        view.findViewById(R.id.buttonStaffSignOut).setOnClickListener(v -> {
+                    requireContext().getSharedPreferences("staff_demo", Context.MODE_PRIVATE)
+                            .edit()
+                            .remove("logged_in")
+                            .apply();
+
+                    // Return to Staff Login.
+                    Intent intent = new Intent(requireContext(), StaffLoginActivity.class);
+
+                    intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+
+                    startActivity(intent);
+                });
+
+        // Remove before merging into final team app
+        view.findViewById(R.id.buttonTestMyOrders).setOnClickListener(v -> {MyActiveOrdersActivity.open(requireContext(), "u001");});
+
         RecyclerView recyclerView = view.findViewById(R.id.recyclerStaffOrders);
         recyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
 

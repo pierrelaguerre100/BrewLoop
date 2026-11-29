@@ -53,6 +53,15 @@
         android:textAllCaps="false"
         android:backgroundTint="#684A38" />
 
+    <Button
+        android:id="@+id/buttonTestMyOrders"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="Test My Active Orders"
+        android:textAllCaps="false"
+        android:backgroundTint="#684A38" />
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

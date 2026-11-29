@@ -46,10 +46,10 @@ public class OrderTrackingActivity extends AppCompatActivity {
      * @param context the Activity opening the tracking screen
      * @param orderId Firebase key of the customer's order
      */
-    public static void open(Context context, String orderId) {
+    public static void open(Context context, String orderId, String customerId) {
         Intent intent = new Intent(context, OrderTrackingActivity.class);
         intent.putExtra(EXTRA_ORDER_ID, orderId);
-        intent.putExtra("orderID", orderId);
+        intent.putExtra("customerID", customerId);
         context.startActivity(intent);
     }
 

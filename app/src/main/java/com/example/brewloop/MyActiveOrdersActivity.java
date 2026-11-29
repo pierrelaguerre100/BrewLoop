@@ -113,7 +113,8 @@ public class MyActiveOrdersActivity extends AppCompatActivity {
         button.setText("Order #" + orderId + "  •  "
                 + OrderStatus.displayName(status));
         button.setAllCaps(false);
-        button.setOnClickListener(v -> OrderTrackingActivity.open(this, orderId));
+        button.setOnClickListener(v -> {OrderTrackingActivity.open(this, orderId, customerId);
+        });
         listContainer.addView(button);
     }
 }
