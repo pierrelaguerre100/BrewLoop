@@ -2,6 +2,14 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    <color name="coffee_brown">#FF6F4E37</color>
+    <color name="coffee_brown_light">#FFDCC8B4</color>
+    <color name="coffee_cream">#FFFFF8F0</color>
+    <color name="coffee_text">#FF2B1D16</color>
+    <color name="coffee_text_secondary">#FF745F51</color>
+    <color name="coffee_field">#FFF3E6D7</color>
+    <color name="coffee_outline">#FFBCA58F</color>
+    <color name="coffee_error">#FFBA1A1A</color>
     <color name="menu_background">#FF1B0F0C</color>
     <color name="menu_surface">#FF2B1711</color>
     <color name="menu_surface_highlight">#FF5D321F</color>
