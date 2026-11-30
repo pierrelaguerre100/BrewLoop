@@ -221,7 +221,12 @@ public class LoginActivity extends AppCompatActivity {
                 showStatus(R.string.status_manager_tools, false, false, true);
                 break;
             case STAFF_UNAVAILABLE:
-                showStatus(R.string.status_staff_unavailable, false, false, false);
+                // Open the Staff Dashboard after successful Firebase Authentication.
+                Intent staffIntent = new Intent(this, StaffOrdersActivity.class);
+                staffIntent.addFlags(
+                        Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                startActivity(staffIntent);
+                finish();
                 break;
             case COMPLETE_PROFILE:
                 showStatus(R.string.status_profile_missing, false, true, false);
