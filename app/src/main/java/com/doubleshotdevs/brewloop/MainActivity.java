@@ -54,6 +54,7 @@ public class MainActivity extends AppCompatActivity {
     private ProgressBar progressHome;
     private Button buttonMenu;
     private Button buttonRewards;
+    private Button buttonOrderHistory;
     private Button buttonRetry;
 
     /** UID of the customer this screen was opened for. */
@@ -101,12 +102,13 @@ public class MainActivity extends AppCompatActivity {
         ordersReference = firebaseDatabase.getReference("Orders");
         orderItemsReference = firebaseDatabase.getReference("OrderItems");
         pointsReference = firebaseDatabase.getReference("PointsTransaction");
-
+        buttonOrderHistory = findViewById(R.id.buttonOrderHistory);
         textViewWelcome = findViewById(R.id.textviewWelcome);
         textViewPoints = findViewById(R.id.textviewPoints);
         textViewHomeError = findViewById(R.id.textviewHomeError);
         progressHome = findViewById(R.id.progressHome);
         buttonMenu = findViewById(R.id.buttonMenu);
+        
         buttonRewards = findViewById(R.id.buttonRewards);
         buttonRetry = findViewById(R.id.buttonHomeRetry);
 
@@ -119,6 +121,12 @@ public class MainActivity extends AppCompatActivity {
             if (signedInUid != null) {
                 startActivity(new Intent(this, RewardsActivity.class)
                         .putExtra(RewardsActivity.EXTRA_USER_ID, signedInUid));
+            }
+        });
+        buttonOrderHistory.setOnClickListener(v -> {
+            if (signedInUid != null) {
+                startActivity(new Intent(this, OrderHistoryActivity.class)
+                        .putExtra(OrderHistoryActivity.EXTRA_USER_ID, signedInUid));
             }
         });
         buttonRetry.setOnClickListener(v -> loadProfile());
@@ -200,6 +208,7 @@ public class MainActivity extends AppCompatActivity {
     private void setCustomerActionsEnabled(boolean enabled) {
         buttonMenu.setEnabled(enabled);
         buttonRewards.setEnabled(enabled);
+        buttonOrderHistory.setEnabled(enabled);
     }
 
     /**

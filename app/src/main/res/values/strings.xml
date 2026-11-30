@@ -1,5 +1,8 @@
 <resources>
     <string name="app_name">BrewLoop</string>
+    <string name="order_history">Order History</string>
+    <string name="back">Back</string>
+    <string name="no_orders_yet">No orders yet</string>
 
     <!-- Sign-in -->
     <string name="login_subtitle">Order ahead and collect rewards.</string>
