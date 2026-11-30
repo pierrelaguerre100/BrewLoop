@@ -1,0 +1,283 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/menu_background"
+    android:fitsSystemWindows="true"
+    android:orientation="vertical">
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="16dp"
+            android:paddingBottom="12dp">
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:paddingTop="12dp"
+                    android:text="BrewLoop"
+                    android:textColor="@color/menu_accent"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
+
+                <Button
+                    android:id="@+id/homeSignOut"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:layout_gravity="end|center_vertical"
+                    android:background="@android:color/transparent"
+                    android:text="@string/action_sign_out"
+                    android:textAllCaps="false"
+                    android:textColor="@color/menu_accent"
+                    android:textSize="14sp" />
+            </FrameLayout>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="10dp"
+                android:gravity="center"
+                android:text="WARM UP  •  GOOD MOOD  •  EVERYDAY"
+                android:textColor="@color/menu_text_secondary"
+                android:textSize="9sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="194dp"
+                android:background="@drawable/bg_menu_item"
+                android:orientation="horizontal"
+                android:padding="8dp">
+
+                <ImageView
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:contentDescription="Latte with coffee beans"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/pdf_artwork_6" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:padding="8dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="A taste of"
+                        android:textColor="@color/menu_accent"
+                        android:textSize="18sp"
+                        android:textStyle="italic" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text="BREWLOOP"
+                        android:textColor="@color/menu_text_primary"
+                        android:textSize="22sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="in Every Sip"
+                        android:textColor="@color/menu_text_secondary"
+                        android:textSize="14sp"
+                        android:textStyle="italic" />
+
+                    <Button
+                        android:id="@+id/homeExploreButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="12dp"
+                        android:backgroundTint="@color/menu_surface_highlight"
+                        android:text="Explore Menu"
+                        android:textAllCaps="false"
+                        android:textColor="@color/menu_text_primary"
+                        android:textSize="12sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/homeBrowseMenu"
+                    android:layout_width="0dp"
+                    android:layout_height="58dp"
+                    android:layout_marginEnd="5dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="@color/menu_surface"
+                    android:text="Browse\nMenu"
+                    android:textAllCaps="false"
+                    android:textColor="@color/menu_text_primary" />
+
+                <Button
+                    android:id="@+id/homeViewCart"
+                    android:layout_width="0dp"
+                    android:layout_height="58dp"
+                    android:layout_marginHorizontal="5dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="@color/menu_surface"
+                    android:text="View\nCart"
+                    android:textAllCaps="false"
+                    android:textColor="@color/menu_text_primary" />
+
+                <Button
+                    android:id="@+id/homeFavorites"
+                    android:layout_width="0dp"
+                    android:layout_height="58dp"
+                    android:layout_marginHorizontal="5dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="@color/menu_surface"
+                    android:text="Favorites"
+                    android:textAllCaps="false"
+                    android:textColor="@color/menu_text_primary" />
+
+                <Button
+                    android:id="@+id/homeOffers"
+                    android:layout_width="0dp"
+                    android:layout_height="58dp"
+                    android:layout_marginStart="5dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="@color/menu_surface"
+                    android:text="Offers"
+                    android:textAllCaps="false"
+                    android:textColor="@color/menu_text_primary" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:paddingTop="12dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="FEATURED DRINKS"
+                    android:textColor="@color/menu_text_primary"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+
+                <Button
+                    android:id="@+id/homeSeeAll"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:background="@android:color/transparent"
+                    android:text="See All"
+                    android:textAllCaps="false"
+                    android:textColor="@color/menu_accent" />
+            </LinearLayout>
+
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:layout_width="150dp"
+                        android:layout_height="190dp"
+                        android:layout_marginEnd="8dp"
+                        android:background="@drawable/bg_menu_item"
+                        android:gravity="center_horizontal"
+                        android:orientation="vertical"
+                        android:padding="8dp">
+                        <ImageView android:layout_width="match_parent" android:layout_height="110dp" android:scaleType="centerCrop" android:src="@drawable/pdf_artwork_2" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Cappuccino" android:textColor="@color/menu_text_primary" android:textSize="15sp" android:textStyle="bold" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="$4.60" android:textColor="@color/menu_accent" />
+                        <Button android:id="@+id/homeAddCappuccino" android:layout_width="wrap_content" android:layout_height="36dp" android:backgroundTint="@color/menu_surface_highlight" android:text="Add +" android:textAllCaps="false" android:textColor="@color/menu_text_primary" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="150dp"
+                        android:layout_height="190dp"
+                        android:layout_marginEnd="8dp"
+                        android:background="@drawable/bg_menu_item"
+                        android:gravity="center_horizontal"
+                        android:orientation="vertical"
+                        android:padding="8dp">
+                        <ImageView android:layout_width="match_parent" android:layout_height="110dp" android:scaleType="centerCrop" android:src="@drawable/pdf_artwork_4" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Green Tea" android:textColor="@color/menu_text_primary" android:textSize="15sp" android:textStyle="bold" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="$3.50" android:textColor="@color/menu_accent" />
+                        <Button android:id="@+id/homeAddGreenTea" android:layout_width="wrap_content" android:layout_height="36dp" android:backgroundTint="@color/menu_surface_highlight" android:text="Add +" android:textAllCaps="false" android:textColor="@color/menu_text_primary" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="150dp"
+                        android:layout_height="190dp"
+                        android:background="@drawable/bg_menu_item"
+                        android:gravity="center_horizontal"
+                        android:orientation="vertical"
+                        android:padding="8dp">
+                        <ImageView android:layout_width="match_parent" android:layout_height="110dp" android:scaleType="centerCrop" android:src="@drawable/pdf_artwork_3" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Hot Chocolate" android:textColor="@color/menu_text_primary" android:textSize="15sp" android:textStyle="bold" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="$4.80" android:textColor="@color/menu_accent" />
+                        <Button android:id="@+id/homeAddChocolate" android:layout_width="wrap_content" android:layout_height="36dp" android:backgroundTint="@color/menu_surface_highlight" android:text="Add +" android:textAllCaps="false" android:textColor="@color/menu_text_primary" />
+                    </LinearLayout>
+                </LinearLayout>
+            </HorizontalScrollView>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="150dp"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_menu_item"
+                android:orientation="horizontal"
+                android:padding="12dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:gravity="center_vertical"
+                    android:orientation="vertical">
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Good Drinks." android:textColor="@color/menu_accent" android:textSize="20sp" android:textStyle="italic" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Good Mood." android:textColor="@color/menu_accent" android:textSize="20sp" android:textStyle="italic" />
+                    <Button android:id="@+id/homeOrderNow" android:layout_width="wrap_content" android:layout_height="40dp" android:layout_marginTop="8dp" android:backgroundTint="@color/menu_surface_highlight" android:text="Order Now" android:textAllCaps="false" android:textColor="@color/menu_text_primary" />
+                </LinearLayout>
+                <ImageView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:scaleType="centerCrop" android:src="@drawable/pdf_artwork_4" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="72dp"
+        android:background="@drawable/bg_menu_bottom"
+        android:orientation="horizontal"
+        android:padding="8dp">
+        <Button android:id="@+id/homeNavHome" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:backgroundTint="@color/menu_surface_highlight" android:text="Home" android:textAllCaps="false" android:textColor="@color/menu_text_primary" />
+        <Button android:id="@+id/homeNavMenu" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@android:color/transparent" android:text="Menu" android:textAllCaps="false" android:textColor="@color/menu_text_secondary" />
+        <Button android:id="@+id/homeNavFavorites" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@android:color/transparent" android:text="Favorites" android:textAllCaps="false" android:textColor="@color/menu_text_secondary" />
+        <Button android:id="@+id/homeNavCart" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@android:color/transparent" android:text="Cart" android:textAllCaps="false" android:textColor="@color/menu_text_secondary" />
+    </LinearLayout>
+</LinearLayout>

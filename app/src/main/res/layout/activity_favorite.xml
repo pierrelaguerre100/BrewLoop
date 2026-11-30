@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/menu_background"
+    android:fitsSystemWindows="true"
+    android:orientation="vertical"
+    android:paddingHorizontal="16dp"
+    android:paddingTop="12dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:text="BrewLoop"
+        android:textColor="@color/menu_accent"
+        android:textSize="20sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:gravity="center"
+        android:text="FAVORITES"
+        android:textColor="@color/menu_text_primary"
+        android:textSize="30sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/favoriteEmpty"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="40dp"
+        android:gravity="center"
+        android:text="Tap a heart from the menu to save a drink."
+        android:textColor="@color/menu_text_secondary"
+        android:visibility="gone" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/favoriteList"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="12dp"
+        android:layout_weight="1" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="72dp"
+        android:background="@drawable/bg_menu_bottom"
+        android:orientation="horizontal"
+        android:padding="8dp">
+        <Button android:id="@+id/favoriteNavHome" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@android:color/transparent" android:text="Home" android:textAllCaps="false" android:textColor="@color/menu_text_secondary" />
+        <Button android:id="@+id/favoriteNavMenu" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@android:color/transparent" android:text="Menu" android:textAllCaps="false" android:textColor="@color/menu_text_secondary" />
+        <Button android:id="@+id/favoriteNavFavorites" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:backgroundTint="@color/menu_surface_highlight" android:text="Favorites" android:textAllCaps="false" android:textColor="@color/menu_text_primary" />
+        <Button android:id="@+id/favoriteNavCart" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@android:color/transparent" android:text="Cart" android:textAllCaps="false" android:textColor="@color/menu_text_secondary" />
+    </LinearLayout>
+</LinearLayout>
