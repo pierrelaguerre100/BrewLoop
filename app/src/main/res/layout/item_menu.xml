@@ -11,6 +11,14 @@
     android:paddingHorizontal="16dp"
     android:paddingVertical="10dp">
 
+    <ImageView
+        android:id="@+id/itemImage"
+        android:layout_width="68dp"
+        android:layout_height="68dp"
+        android:layout_marginEnd="10dp"
+        android:scaleType="centerCrop"
+        android:src="@drawable/pdf_artwork_2" />
+
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
@@ -54,6 +62,16 @@
         android:textColor="@color/menu_accent"
         android:textSize="15sp"
         android:textStyle="bold" />
+
+    <ImageView
+        android:id="@+id/itemFavorite"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:layout_marginEnd="6dp"
+        android:background="@drawable/bg_menu_add"
+        android:contentDescription="Toggle favorite"
+        android:padding="7dp"
+        android:src="@drawable/ic_menu_favorite" />
 
     <ImageView
         android:id="@+id/itemAdd"

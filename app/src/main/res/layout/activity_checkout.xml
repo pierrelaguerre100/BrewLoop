@@ -1,93 +1,187 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#FFF9F2"
-    android:fillViewport="true">
+    android:background="@color/menu_background"
+    android:fitsSystemWindows="true"
+    android:orientation="vertical"
+    android:paddingHorizontal="16dp"
+    android:paddingTop="12dp">
 
     <LinearLayout
         android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+        <Button
+            android:id="@+id/checkoutBackButton"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:background="@android:color/transparent"
+            android:text="Back"
+            android:textAllCaps="false"
+            android:textColor="@color/menu_text_primary" />
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="BrewLoop"
+            android:textColor="@color/menu_accent"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+        <View android:layout_width="68dp" android:layout_height="1dp" />
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="20dp">
+        android:layout_marginTop="4dp"
+        android:drawablePadding="8dp"
+        android:text="YOUR CART"
+        android:textColor="@color/menu_text_primary"
+        android:textSize="24sp"
+        android:textStyle="bold" />
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="BrewLoop · Checkout"
-            android:textColor="#4A1F14"
-            android:textSize="14sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="Your cart"
-            android:textColor="#24140F"
-            android:textSize="28sp"
-            android:textStyle="bold" />
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="8dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
 
         <LinearLayout
-            android:id="@+id/cartItems"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:orientation="vertical" />
+            android:orientation="vertical">
 
-        <TextView
-            android:id="@+id/cartTotal"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="Total: $0.00"
-            android:textColor="#4A1F14"
-            android:textSize="20sp"
-            android:textStyle="bold" />
+            <LinearLayout
+                android:id="@+id/cartItems"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="28dp"
-            android:text="Pickup time"
-            android:textColor="#24140F"
-            android:textSize="22sp"
-            android:textStyle="bold" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:orientation="vertical"
+                android:padding="12dp"
+                android:background="@drawable/bg_menu_item">
+                <TextView
+                    android:id="@+id/cartSubtotal"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Subtotal: $0.00"
+                    android:textColor="@color/menu_text_secondary"
+                    android:textSize="16sp" />
+                <TextView
+                    android:id="@+id/cartTax"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="Tax (10%): $0.00"
+                    android:textColor="@color/menu_text_secondary"
+                    android:textSize="16sp" />
+                <TextView
+                    android:id="@+id/cartTotal"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="Total: $0.00"
+                    android:textColor="@color/menu_accent"
+                    android:textSize="24sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="Pickup is available daily from 8:00 AM to 8:00 PM."
-            android:textColor="#6D5A50"
-            android:textSize="14sp" />
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="Pickup time"
+                android:textColor="@color/menu_text_primary"
+                android:textSize="18sp"
+                android:textStyle="bold" />
 
-        <Button
-            android:id="@+id/pickupDateButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="Choose pickup date" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+                <Button
+                    android:id="@+id/pickupDateButton"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_marginEnd="4dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="@color/menu_surface_highlight"
+                    android:text="Choose date"
+                    android:textAllCaps="false"
+                    android:textColor="@color/menu_text_primary" />
+                <Button
+                    android:id="@+id/pickupTimeButton"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_marginStart="4dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="@color/menu_surface_highlight"
+                    android:text="Choose time"
+                    android:textAllCaps="false"
+                    android:textColor="@color/menu_text_primary" />
+            </LinearLayout>
 
-        <Button
-            android:id="@+id/pickupTimeButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Choose pickup time" />
+            <TextView
+                android:id="@+id/pickupValidationMessage"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="#FFFF8A80" />
 
-        <TextView
-            android:id="@+id/pickupValidationMessage"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:textColor="#B3261E"
-            android:textSize="14sp" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="horizontal">
+                <Button
+                    android:id="@+id/checkoutCancelButton"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_marginEnd="4dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="@color/menu_surface"
+                    android:text="Cancel"
+                    android:textAllCaps="false"
+                    android:textColor="@color/menu_text_primary" />
+                <Button
+                    android:id="@+id/checkoutMenuButton"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_marginStart="4dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="@color/menu_surface"
+                    android:text="Return to Menu"
+                    android:textAllCaps="false"
+                    android:textColor="@color/menu_text_primary" />
+            </LinearLayout>
 
-        <Button
-            android:id="@+id/placeOrderButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="Place order" />
-    </LinearLayout>
-</ScrollView>
+            <Button
+                android:id="@+id/placeOrderButton"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="8dp"
+                android:backgroundTint="@color/menu_surface_highlight"
+                android:text="Proceed to Checkout"
+                android:textAllCaps="false"
+                android:textColor="@color/menu_text_primary" />
+
+            <Button
+                android:id="@+id/clearCartButton"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="6dp"
+                android:layout_marginBottom="8dp"
+                android:backgroundTint="@color/menu_surface"
+                android:text="Clear Cart"
+                android:textAllCaps="false"
+                android:textColor="@color/menu_text_primary" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

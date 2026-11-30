@@ -25,6 +25,12 @@
             android:name=".MenuActivity"
             android:exported="false" />
         <activity
+            android:name=".HomeActivity"
+            android:exported="false" />
+        <activity
+            android:name=".FavoriteActivity"
+            android:exported="false" />
+        <activity
             android:name=".CustomizationActivity"
             android:exported="false" />
         <activity

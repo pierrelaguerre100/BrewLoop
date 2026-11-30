@@ -65,11 +65,12 @@ public class MenuActivity extends AppCompatActivity {
         categoryImage = findViewById(R.id.categoryImage);
         categoryTitle = findViewById(R.id.categoryTitle);
         categorySubtitle = findViewById(R.id.categorySubtitle);
-        findViewById(R.id.menuNavHome).setOnClickListener(view -> finish());
+        findViewById(R.id.menuNavHome).setOnClickListener(view ->
+                startActivity(new Intent(this, HomeActivity.class)));
         findViewById(R.id.menuNavFavorites).setOnClickListener(view ->
-                Toast.makeText(this, "Favorites coming soon", Toast.LENGTH_SHORT).show());
+                startActivity(new Intent(this, FavoriteActivity.class)));
         findViewById(R.id.menuNavCart).setOnClickListener(view ->
-                Toast.makeText(this, "Cart coming soon", Toast.LENGTH_SHORT).show());
+                startActivity(new Intent(this, CheckoutActivity.class)));
         tabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
             @Override
             public void onTabSelected(TabLayout.Tab tab) {

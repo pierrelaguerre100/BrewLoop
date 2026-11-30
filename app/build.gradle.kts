@@ -3,6 +3,8 @@ plugins {
     alias(libs.plugins.google.gms.google.services) apply false
 }
 
+layout.buildDirectory.set(file("${System.getProperty("java.io.tmpdir")}/BrewLoop/app-build"))
+
 // Firebase configuration is intentionally ignored by git. Apply its plugin only
 // on machines that have supplied their own app/google-services.json file.
 if (file("google-services.json").exists()) {

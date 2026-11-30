@@ -78,6 +78,7 @@ public class CustomizationActivity extends AppCompatActivity {
 
         findViewById(R.id.addToCartButton).setOnClickListener(v -> addToCart());
         findViewById(R.id.cancelCustomizationButton).setOnClickListener(v -> finish());
+        findViewById(R.id.customizationBackButton).setOnClickListener(v -> finish());
         updateShotCount();
         updatePrice();
     }

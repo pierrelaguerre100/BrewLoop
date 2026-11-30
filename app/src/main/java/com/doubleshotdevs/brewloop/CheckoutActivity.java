@@ -2,8 +2,10 @@ package com.doubleshotdevs.brewloop;
 
 import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
+import android.content.Intent;
 import android.os.Bundle;
 import android.widget.Button;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -50,6 +52,14 @@ public class CheckoutActivity extends AppCompatActivity {
         dateButton.setOnClickListener(v -> chooseDate());
         timeButton.setOnClickListener(v -> chooseTime());
         findViewById(R.id.placeOrderButton).setOnClickListener(v -> placeOrder());
+        findViewById(R.id.checkoutBackButton).setOnClickListener(v -> finish());
+        findViewById(R.id.checkoutMenuButton).setOnClickListener(v ->
+                startActivity(new Intent(this, MenuActivity.class)));
+        findViewById(R.id.checkoutCancelButton).setOnClickListener(v -> finish());
+        findViewById(R.id.clearCartButton).setOnClickListener(v -> {
+            synchronized (CheckoutActivity.class) { CART.clear(); }
+            renderCart();
+        });
         updatePickupLabels();
         renderCart();
     }
@@ -60,16 +70,94 @@ public class CheckoutActivity extends AppCompatActivity {
         double total = 0;
         synchronized (CheckoutActivity.class) {
             for (CartItem item : CART) {
-                TextView row = new TextView(this);
-                String suffix = item.options.isEmpty() ? "" : "\n" + item.options;
-                row.setText(String.format(Locale.US, "%s%s\n$%.2f", item.name, suffix, item.price));
-                row.setTextSize(16);
-                row.setPadding(0, 12, 0, 12);
+                LinearLayout row = new LinearLayout(this);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+                row.setPadding(12, 10, 12, 10);
+                row.setBackgroundResource(R.drawable.bg_menu_item);
+                LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT);
+                rowParams.bottomMargin = 8;
+                row.setLayoutParams(rowParams);
+
+                ImageView image = new ImageView(this);
+                image.setLayoutParams(new LinearLayout.LayoutParams(76, 76));
+                image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                String lowerName = item.name.toLowerCase(Locale.US);
+                image.setImageResource(lowerName.contains("tea") ? R.drawable.pdf_artwork_4
+                        : lowerName.contains("chocolate") ? R.drawable.pdf_artwork_3
+                        : R.drawable.pdf_artwork_2);
+
+                LinearLayout details = new LinearLayout(this);
+                details.setOrientation(LinearLayout.VERTICAL);
+                details.setPadding(12, 0, 8, 0);
+                details.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+                TextView name = new TextView(this);
+                name.setText(item.name);
+                name.setTextColor(getColor(R.color.menu_text_primary));
+                name.setTextSize(16);
+                name.setTypeface(name.getTypeface(), android.graphics.Typeface.BOLD);
+                TextView price = new TextView(this);
+                price.setText(String.format(Locale.US, "$%.2f", item.price));
+                price.setTextColor(getColor(R.color.menu_accent));
+                details.addView(name);
+                details.addView(price);
+
+                Button minus = new Button(this);
+                minus.setText("-");
+                minus.setTextSize(16);
+                minus.setTextColor(getColor(R.color.menu_text_primary));
+                minus.setBackgroundTintList(android.content.res.ColorStateList.valueOf(getColor(R.color.menu_surface_highlight)));
+                minus.setOnClickListener(v -> {
+                    synchronized (CheckoutActivity.class) {
+                        if (item.quantity > 1) item.quantity--;
+                        else CART.remove(item);
+                    }
+                    renderCart();
+                });
+
+                TextView quantity = new TextView(this);
+                quantity.setText(String.valueOf(item.quantity));
+                quantity.setGravity(android.view.Gravity.CENTER);
+                quantity.setMinWidth(44);
+                quantity.setTextColor(getColor(R.color.menu_text_primary));
+                quantity.setTextSize(16);
+
+                Button plus = new Button(this);
+                plus.setText("+");
+                plus.setTextSize(16);
+                plus.setTextColor(getColor(R.color.menu_text_primary));
+                plus.setBackgroundTintList(android.content.res.ColorStateList.valueOf(getColor(R.color.menu_surface_highlight)));
+                plus.setOnClickListener(v -> {
+                    item.quantity++;
+                    renderCart();
+                });
+
+                Button remove = new Button(this);
+                remove.setText("Remove");
+                remove.setTextSize(11);
+                remove.setTextColor(getColor(R.color.menu_text_primary));
+                remove.setBackgroundTintList(android.content.res.ColorStateList.valueOf(getColor(R.color.menu_surface)));
+                remove.setOnClickListener(v -> {
+                    synchronized (CheckoutActivity.class) { CART.remove(item); }
+                    renderCart();
+                });
+
+                row.addView(image);
+                row.addView(details);
+                row.addView(minus);
+                row.addView(quantity);
+                row.addView(plus);
+                row.addView(remove);
                 cartItems.addView(row);
-                total += item.price;
+                total += item.price * item.quantity;
             }
         }
-        ((TextView) findViewById(R.id.cartTotal)).setText(String.format(Locale.US, "Total: $%.2f", total));
+        double tax = total * 0.10;
+        ((TextView) findViewById(R.id.cartSubtotal)).setText(String.format(Locale.US, "Subtotal: $%.2f", total));
+        ((TextView) findViewById(R.id.cartTax)).setText(String.format(Locale.US, "Tax (10%%): $%.2f", tax));
+        ((TextView) findViewById(R.id.cartTotal)).setText(String.format(Locale.US, "Total: $%.2f", total + tax));
         if (total == 0) {
             TextView empty = new TextView(this);
             empty.setText("Your cart is empty.");
@@ -84,7 +172,7 @@ public class CheckoutActivity extends AppCompatActivity {
             pickup.set(Calendar.MONTH, month);
             pickup.set(Calendar.DAY_OF_MONTH, day);
             updatePickupLabels();
-            validatePickup(false);
+            validatePickup();
         }, pickup.get(Calendar.YEAR), pickup.get(Calendar.MONTH), pickup.get(Calendar.DAY_OF_MONTH));
         dialog.getDatePicker().setMinDate(System.currentTimeMillis());
         dialog.show();
@@ -96,7 +184,7 @@ public class CheckoutActivity extends AppCompatActivity {
             pickup.set(Calendar.MINUTE, minute);
             pickup.set(Calendar.SECOND, 0);
             updatePickupLabels();
-            validatePickup(false);
+            validatePickup();
         }, pickup.get(Calendar.HOUR_OF_DAY), pickup.get(Calendar.MINUTE), false).show();
     }
 
@@ -107,7 +195,7 @@ public class CheckoutActivity extends AppCompatActivity {
         ((Button) findViewById(R.id.pickupTimeButton)).setText("Time: " + timeFormat.format(pickup.getTime()));
     }
 
-    private boolean validatePickup(boolean showSuccess) {
+    private boolean validatePickup() {
         Calendar now = Calendar.getInstance();
         if (pickup.getTimeInMillis() <= now.getTimeInMillis()) {
             validationMessage.setText("Choose a pickup time in the future.");
@@ -127,7 +215,7 @@ public class CheckoutActivity extends AppCompatActivity {
             Toast.makeText(this, "Add an item before checking out", Toast.LENGTH_SHORT).show();
             return;
         }
-        if (!validatePickup(false)) return;
+        if (!validatePickup()) return;
         Toast.makeText(this, "Pickup time confirmed. Payment can be completed at the counter.", Toast.LENGTH_LONG).show();
         synchronized (CheckoutActivity.class) { CART.clear(); }
         finish();
@@ -138,6 +226,7 @@ public class CheckoutActivity extends AppCompatActivity {
         final String name;
         final double price;
         final String options;
+        int quantity = 1;
         public CartItem(String name, double price, String options) {
             this.name = name;
             this.price = price;
