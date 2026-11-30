@@ -2,14 +2,11 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
-
-    <!-- Coffee palette for the account screens (sign-in, registration, customer home). -->
-    <color name="coffee_brown">#FF6F4E37</color>
-    <color name="coffee_brown_light">#FFF3E3D3</color>
-    <color name="coffee_cream">#FFFFF8F0</color>
-    <color name="coffee_field">#FFF4E8DA</color>
-    <color name="coffee_text">#FF2B1D14</color>
-    <color name="coffee_text_secondary">#FF5C4A3E</color>
-    <color name="coffee_outline">#FF8A7462</color>
-    <color name="coffee_error">#FFB3261E</color>
+    <color name="menu_background">#FF1B0F0C</color>
+    <color name="menu_surface">#FF2B1711</color>
+    <color name="menu_surface_highlight">#FF5D321F</color>
+    <color name="menu_accent">#FFD59A62</color>
+    <color name="menu_text_primary">#FFFFF4E8</color>
+    <color name="menu_text_secondary">#FFD7BFAF</color>
+    <color name="menu_tab_unselected">#FF40261D</color>
 </resources>

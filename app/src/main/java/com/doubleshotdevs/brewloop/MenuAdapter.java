@@ -46,6 +46,20 @@ public class MenuAdapter extends RecyclerView.Adapter<MenuAdapter.Holder> {
         holder.name.setText(item.getName());
         holder.description.setText(item.getDescription());
         holder.price.setText(String.format(Locale.US, "$%.2f", item.getBasePrice()));
+        String lowerName = item.getName().toLowerCase(Locale.US);
+        holder.image.setImageResource(lowerName.contains("tea") ? R.drawable.pdf_artwork_4
+                : lowerName.contains("chocolate") || lowerName.contains("milk") ? R.drawable.pdf_artwork_3
+                : R.drawable.pdf_artwork_2);
+        holder.favorite.setAlpha(FavoriteActivity.isFavorite(item.getName()) ? 1f : 0.45f);
+        holder.favorite.setOnClickListener(v -> {
+            if (FavoriteActivity.isFavorite(item.getName())) {
+                FavoriteActivity.removeFavorite(item.getName());
+                holder.favorite.setAlpha(0.45f);
+            } else {
+                FavoriteActivity.addFavorite(item.getName());
+                holder.favorite.setAlpha(1f);
+            }
+        });
         if (item.isAvailable()) {
             holder.itemView.setAlpha(1f);
             holder.soldOut.setVisibility(View.GONE);
@@ -68,6 +82,8 @@ public class MenuAdapter extends RecyclerView.Adapter<MenuAdapter.Holder> {
         final TextView description;
         final TextView price;
         final TextView soldOut;
+        final android.widget.ImageView favorite;
+        final android.widget.ImageView image;
 
         Holder(View view) {
             super(view);
@@ -75,6 +91,8 @@ public class MenuAdapter extends RecyclerView.Adapter<MenuAdapter.Holder> {
             description = view.findViewById(R.id.itemDescription);
             price = view.findViewById(R.id.itemPrice);
             soldOut = view.findViewById(R.id.itemSoldOut);
+            favorite = view.findViewById(R.id.itemFavorite);
+            image = view.findViewById(R.id.itemImage);
         }
     }
 }
