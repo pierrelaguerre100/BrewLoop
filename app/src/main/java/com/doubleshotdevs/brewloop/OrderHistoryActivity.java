@@ -69,7 +69,7 @@ public class OrderHistoryActivity extends AppCompatActivity {
         loadMenuNames();
     }
 
-    /** Reads the menu item names, then loads the order items. */
+    /** Reads the menu item names, then loads the order. */
     private void loadMenuNames() {
         database.getReference("MenuItems").addListenerForSingleValueEvent(new ValueEventListener() {
             @Override
@@ -81,42 +81,12 @@ public class OrderHistoryActivity extends AppCompatActivity {
                         itemNames.put(child.getKey(), name);
                     }
                 }
-                loadOrderItems();
-            }
-
-            @Override
-            public void onCancelled(@NonNull DatabaseError error) {
-                Toast.makeText(OrderHistoryActivity.this, "Could not load menu", Toast.LENGTH_SHORT).show();
-            }
-        });
-    }
-
-    /** Reads all order items and groups them by order number, then loads the orders. */
-    private void loadOrderItems() {
-        database.getReference("OrderItems").addListenerForSingleValueEvent(new ValueEventListener() {
-            @Override
-            public void onDataChange(@NonNull DataSnapshot snapshot) {
-                itemsByOrder.clear();
-                for (DataSnapshot child : snapshot.getChildren()) {
-                    OrderItem item = child.getValue(OrderItem.class);
-                    if (item == null) {
-                        continue;
-                    }
-                    item.orderItemID = child.getKey();
-
-                    List<OrderItem> list = itemsByOrder.get(item.orderID);
-                    if (list == null) {
-                        list = new ArrayList<>();
-                        itemsByOrder.put(item.orderID, list);
-                    }
-                    list.add(item);
-                }
                 loadOrders();
             }
 
             @Override
             public void onCancelled(@NonNull DatabaseError error) {
-                Toast.makeText(OrderHistoryActivity.this, "Could not load items", Toast.LENGTH_SHORT).show();
+                Toast.makeText(OrderHistoryActivity.this, "Could not load menu", Toast.LENGTH_SHORT).show();
             }
         });
     }
@@ -149,11 +119,38 @@ public class OrderHistoryActivity extends AppCompatActivity {
                         } else {
                             textViewEmptyOrders.setVisibility(View.GONE);
                         }
+                        for( Order order : orders) {
+                            loadItemsOfOrder(order.orderID);
+                        }
                     }
 
                     @Override
                     public void onCancelled(@NonNull DatabaseError error) {
                         Toast.makeText(OrderHistoryActivity.this, "Could not load orders", Toast.LENGTH_SHORT).show();
+                    }
+                });
+    }
+    /** Reads the items of one order and saves them in the list for that order. */
+    private void loadItemsOfOrder(final String orderID) {
+        database.getReference("OrderItems").orderByChild("orderID").equalTo(orderID)
+                .addListenerForSingleValueEvent(new ValueEventListener() {
+                    @Override
+                    public void onDataChange(@NonNull DataSnapshot snapshot) {
+                        List<OrderItem> list = new ArrayList<>();
+                        for (DataSnapshot child : snapshot.getChildren()) {
+                            OrderItem item = child.getValue(OrderItem.class);
+                            if (item != null) {
+                                item.orderItemID = child.getKey();
+                                list.add(item);
+                            }
+                        }
+                        itemsByOrder.put(orderID, list);
+                        orderAdapter.notifyDataSetChanged();
+                    }
+
+                    @Override
+                    public void onCancelled(@NonNull DatabaseError error) {
+                        Toast.makeText(OrderHistoryActivity.this, "Could not load items", Toast.LENGTH_SHORT).show();
                     }
                 });
     }
