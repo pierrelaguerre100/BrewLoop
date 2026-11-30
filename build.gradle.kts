@@ -3,3 +3,5 @@ plugins {
     alias(libs.plugins.android.application) apply false
     alias(libs.plugins.google.gms.google.services) apply false
 }
+
+layout.buildDirectory.set(file("${System.getProperty("java.io.tmpdir")}/BrewLoop/root-build"))
