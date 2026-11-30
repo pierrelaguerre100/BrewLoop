@@ -3,6 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <application
+        android:name=".BrewLoopApplication"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -11,9 +12,11 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.BrewLoop">
+
         <activity
-            android:name=".MainActivity"
+            android:name=".LoginActivity"
             android:exported="true"
+            android:theme="@style/Theme.BrewLoop.Account"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -22,20 +25,34 @@
         </activity>
 
         <activity
+            android:name=".RegisterActivity"
+            android:exported="false"
+            android:theme="@style/Theme.BrewLoop.Account"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="false"
+            android:theme="@style/Theme.BrewLoop.Account" />
+
+        <activity
             android:name=".MenuActivity"
             android:exported="false" />
+
         <activity
             android:name=".OrderHistoryActivity"
             android:exported="false" />
         <activity
             android:name=".ManagerMenuActivity"
             android:exported="false" />
+
         <activity
             android:name=".CartActivity"
             android:exported="false" />
+
         <activity
             android:name=".RewardsActivity"
-            android:exported="false"/>
+            android:exported="false" />
 
     </application>
 
