@@ -30,9 +30,6 @@ public class OrderHistoryActivity extends AppCompatActivity {
     /** The key used to send the user id to this screen. */
     public static final String EXTRA_USER_ID = "userID";
 
-    /** The user id used until login is finished. */
-    private static final String DEFAULT_USER_ID = "u001";
-
     private TextView textViewEmptyOrders;
     private OrderAdapter orderAdapter;
     private FirebaseDatabase database;
@@ -62,7 +59,8 @@ public class OrderHistoryActivity extends AppCompatActivity {
 
         userID = getIntent().getStringExtra(EXTRA_USER_ID);
         if (userID == null) {
-            userID = DEFAULT_USER_ID;
+            finish();
+            return;
         }
 
         database = FirebaseDatabase.getInstance();
