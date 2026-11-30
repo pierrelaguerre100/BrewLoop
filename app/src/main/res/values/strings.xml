@@ -60,4 +60,5 @@
     <string name="error_profile_role">Your account role is not recognized. Contact the shop.</string>
     <string name="error_profile_missing">Your customer profile has not been saved yet.</string>
     <string name="error_profile_unknown">Something went wrong loading your profile. Try again.</string>
+    <string name="cart_item_details">%1$s\n%2$s</string>
 </resources>
