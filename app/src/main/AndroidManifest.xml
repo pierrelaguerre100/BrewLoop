@@ -66,6 +66,18 @@
             android:name=".RewardsActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".StaffOrdersActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".MyActiveOrdersActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".OrderTrackingActivity"
+            android:exported="false" />
+
     </application>
 
 </manifest>
