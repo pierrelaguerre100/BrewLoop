@@ -16,7 +16,7 @@
         <Button
             android:id="@+id/customizationBackButton"
             android:layout_width="wrap_content"
-            android:layout_height="40dp"
+            android:layout_height="48dp"
             android:background="@android:color/transparent"
             android:text="Back"
             android:textAllCaps="false"
@@ -108,9 +108,9 @@
                 android:orientation="horizontal"
                 android:padding="12dp">
                 <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Extra espresso shots · $0.75 each" android:textColor="@color/menu_text_primary" android:textSize="15sp" />
-                <Button android:id="@+id/removeShot" android:layout_width="48dp" android:layout_height="48dp" android:backgroundTint="@color/menu_surface_highlight" android:text="−" android:textColor="@color/menu_text_primary" />
+                <Button android:id="@+id/removeShot" android:layout_width="56dp" android:layout_height="48dp" android:backgroundTint="@color/menu_surface_highlight" android:text="−" android:textColor="@color/menu_text_primary" />
                 <TextView android:id="@+id/shotCount" android:layout_width="40dp" android:layout_height="wrap_content" android:gravity="center" android:text="0" android:textColor="@color/menu_text_primary" android:textSize="18sp" />
-                <Button android:id="@+id/addShot" android:layout_width="48dp" android:layout_height="48dp" android:backgroundTint="@color/menu_surface_highlight" android:text="+" android:textColor="@color/menu_text_primary" />
+                <Button android:id="@+id/addShot" android:layout_width="56dp" android:layout_height="48dp" android:backgroundTint="@color/menu_surface_highlight" android:text="+" android:textColor="@color/menu_text_primary" />
             </LinearLayout>
 
             <TextView
