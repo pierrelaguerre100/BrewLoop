@@ -9,14 +9,22 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.view.View;
+import android.widget.CheckBox;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.annotation.NonNull;
+
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
 import java.util.Locale;
+
+import com.google.firebase.database.DataSnapshot;
+import com.google.firebase.database.DatabaseError;
+import com.google.firebase.database.ValueEventListener;
 
 /** Cart screen with pickup date/time validation before order submission. */
 public class CheckoutActivity extends AppCompatActivity {
@@ -34,6 +42,7 @@ public class CheckoutActivity extends AppCompatActivity {
     private String customerId;
     private String pendingOrderId;
     private boolean submitting;
+    private CheckBox rewardCheckbox;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -48,6 +57,9 @@ public class CheckoutActivity extends AppCompatActivity {
         }
         validationMessage = findViewById(R.id.pickupValidationMessage);
         placeOrderButton = findViewById(R.id.placeOrderButton);
+        rewardCheckbox = findViewById(R.id.useRewardCheckbox);
+        rewardCheckbox.setOnCheckedChangeListener((button, checked) -> renderCart());
+        loadPointsBalance();
 
         Calendar suggested = Calendar.getInstance();
         suggested.add(Calendar.MINUTE, 30);
@@ -175,10 +187,14 @@ public class CheckoutActivity extends AppCompatActivity {
                 total = Cart.getInstance().getTotal();
             }
         }
-        double tax = total * 0.10;
+        double discount = rewardCheckbox.isChecked() ? Math.min(total, rewardDiscountForCart()) : 0;
+        double tax = (total - discount) * 0.10;
         ((TextView) findViewById(R.id.cartSubtotal)).setText(String.format(Locale.US, "Subtotal: $%.2f", total));
+        TextView discountView = findViewById(R.id.cartDiscount);
+        discountView.setVisibility(discount > 0 ? View.VISIBLE : View.GONE);
+        discountView.setText(String.format(Locale.US, "Reward: -$%.2f", discount));
         ((TextView) findViewById(R.id.cartTax)).setText(String.format(Locale.US, "Tax (10%%): $%.2f", tax));
-        ((TextView) findViewById(R.id.cartTotal)).setText(String.format(Locale.US, "Total: $%.2f", total + tax));
+        ((TextView) findViewById(R.id.cartTotal)).setText(String.format(Locale.US, "Total: $%.2f", total - discount + tax));
         if (Cart.getInstance().getItems().isEmpty()) {
             TextView empty = new TextView(this);
             empty.setText("Your cart is empty.");
@@ -186,7 +202,30 @@ public class CheckoutActivity extends AppCompatActivity {
             cartItems.addView(empty, 0);
         }
     }
+    private void loadPointsBalance() {
+        FirebaseAccess.userProfile(FirebaseAccess.database(), customerId)
+                .child("pointsBalance")
+                .addListenerForSingleValueEvent(new ValueEventListener() {
+                    @Override
+                    public void onDataChange(@NonNull DataSnapshot snapshot) {
+                        Integer balance = snapshot.getValue(Integer.class);
+                        if (balance != null && balance >= RewardsHelper.POINTS_FOR_FREE_DRINK) {
+                            rewardCheckbox.setVisibility(View.VISIBLE);
+                        }
+                    }
 
+                    @Override
+                    public void onCancelled(@NonNull DatabaseError error) { }
+                });
+    }
+
+    private double rewardDiscountForCart() {
+        double mostExpensive = 0;
+        for (CartItem item : Cart.getInstance().getItems()) {
+            mostExpensive = Math.max(mostExpensive, item.getPrice());
+        }
+        return RewardsHelper.rewardDiscount(mostExpensive);
+    }
     private void chooseDate() {
         DatePickerDialog dialog = new DatePickerDialog(this, (view, year, month, day) -> {
             pickup.set(Calendar.YEAR, year);
@@ -249,7 +288,7 @@ public class CheckoutActivity extends AppCompatActivity {
         }
         submitting = true;
         placeOrderButton.setEnabled(false);
-        orderRepository.submitOrder(pendingOrderId, time, lines, result -> {
+        orderRepository.submitOrder(pendingOrderId, time, lines, rewardCheckbox.isChecked(),result -> {
             if (isFinishing() || isDestroyed()) return;
             submitting = false;
             placeOrderButton.setEnabled(true);
