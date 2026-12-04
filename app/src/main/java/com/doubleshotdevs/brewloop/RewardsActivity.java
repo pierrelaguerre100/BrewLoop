@@ -57,6 +57,7 @@ public class RewardsActivity extends AppCompatActivity {
         progressBar = findViewById(R.id.progressBarRewards);
         ListView listViewHistory = findViewById(R.id.listViewHistory);
         listViewHistory.setEmptyView(findViewById(R.id.textViewEmptyHistory));
+        findViewById(R.id.buttonBackRewards).setOnClickListener(v->finish());
 
         historyAdapter = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, historyLines);
         listViewHistory.setAdapter(historyAdapter);

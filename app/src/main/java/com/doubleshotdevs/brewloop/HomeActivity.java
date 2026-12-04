@@ -5,6 +5,7 @@ import android.os.Bundle;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
+import com.google.firebase.auth.FirebaseUser;
 
 public class HomeActivity extends AppCompatActivity {
     @Override
@@ -27,6 +28,8 @@ public class HomeActivity extends AppCompatActivity {
         findViewById(R.id.homeNavCart).setOnClickListener(v -> openCart());
         findViewById(R.id.homeOffers).setOnClickListener(v ->
                 Toast.makeText(this, "No active offers right now", Toast.LENGTH_SHORT).show());
+        findViewById(R.id.homeRewards).setOnClickListener(v -> openRewards());
+        findViewById(R.id.homeOrderHistory).setOnClickListener(v -> openOrderHistory());
 
         findViewById(R.id.homeAddCappuccino).setOnClickListener(v ->
                 addFeatured("Cappuccino", 4.60));
@@ -48,8 +51,21 @@ public class HomeActivity extends AppCompatActivity {
         startActivity(new Intent(this, CheckoutActivity.class));
     }
 
+    private void openRewards() {
+        FirebaseUser user = FirebaseAccess.auth().getCurrentUser();
+        if (user == null) return;
+        startActivity(new Intent(this, RewardsActivity.class)
+                .putExtra(RewardsActivity.EXTRA_USER_ID, user.getUid()));
+    }
+        private void openOrderHistory() {
+            FirebaseUser user = FirebaseAccess.auth().getCurrentUser();
+            if (user == null) return;
+            startActivity(new Intent(this, OrderHistoryActivity.class)
+                    .putExtra(OrderHistoryActivity.EXTRA_USER_ID, user.getUid()));
+    }
+
     private void addFeatured(String name, double price) {
-        CheckoutActivity.addCartItem(new CheckoutActivity.CartItem(name, price, ""));
+        CheckoutActivity.addCartItem(new CheckoutActivity.CartItem("", name, price,"","","", 0));
         FavoriteActivity.addFavorite(name);
         Toast.makeText(this, name + " added to cart", Toast.LENGTH_SHORT).show();
     }

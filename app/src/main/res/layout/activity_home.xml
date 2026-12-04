@@ -132,7 +132,9 @@
                     android:backgroundTint="@color/menu_surface"
                     android:text="Browse\nMenu"
                     android:textAllCaps="false"
-                    android:textColor="@color/menu_text_primary" />
+                    android:textColor="@color/menu_text_primary"
+                    android:textSize="12sp"
+                    android:paddingHorizontal="2dp" />
 
                 <Button
                     android:id="@+id/homeViewCart"
@@ -143,7 +145,9 @@
                     android:backgroundTint="@color/menu_surface"
                     android:text="View\nCart"
                     android:textAllCaps="false"
-                    android:textColor="@color/menu_text_primary" />
+                    android:textColor="@color/menu_text_primary"
+                    android:textSize="12sp"
+                    android:paddingHorizontal="2dp" />
 
                 <Button
                     android:id="@+id/homeFavorites"
@@ -154,7 +158,9 @@
                     android:backgroundTint="@color/menu_surface"
                     android:text="Favorites"
                     android:textAllCaps="false"
-                    android:textColor="@color/menu_text_primary" />
+                    android:textColor="@color/menu_text_primary"
+                    android:textSize="12sp"
+                    android:paddingHorizontal="2dp" />
 
                 <Button
                     android:id="@+id/homeOffers"
@@ -165,7 +171,38 @@
                     android:backgroundTint="@color/menu_surface"
                     android:text="Offers"
                     android:textAllCaps="false"
-                    android:textColor="@color/menu_text_primary" />
+                    android:textColor="@color/menu_text_primary"
+                    android:textSize="12sp"
+                    android:paddingHorizontal="2dp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/homeRewards"
+                    android:layout_width="0dp"
+                    android:layout_height="58dp"
+                    android:layout_marginEnd="5dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="@color/menu_surface"
+                    android:text="@string/action_open_rewards"
+                    android:textAllCaps="false"
+                    android:textColor="@color/menu_text_primary"/>
+
+                <Button
+                    android:id="@+id/homeOrderHistory"
+                    android:layout_width="0dp"
+                    android:layout_height="58dp"
+                    android:layout_marginStart="5dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="@color/menu_surface"
+                    android:text="@string/order_history"
+                    android:textAllCaps="false"
+                    android:textColor="@color/menu_text_primary"/>
             </LinearLayout>
 
             <LinearLayout

@@ -20,6 +20,7 @@ import java.util.Locale;
 /** Lets the customer choose options supported by the selected menu item. */
 public class CustomizationActivity extends AppCompatActivity {
     public static final String EXTRA_ITEM_NAME = "item_name";
+    public static final String EXTRA_ITEM_ID = "item_id";
     public static final String EXTRA_ITEM_CATEGORY = "item_category";
     public static final String EXTRA_ITEM_PRICE = "item_price";
     public static final String EXTRA_IS_CUSTOMIZABLE = "is_customizable";
@@ -32,6 +33,7 @@ public class CustomizationActivity extends AppCompatActivity {
     private RadioGroup sizeOptions;
     private Spinner milkOptions;
     private String itemName;
+    private String itemId;
     private boolean customizable;
     private List<String> options;
 
@@ -42,6 +44,7 @@ public class CustomizationActivity extends AppCompatActivity {
 
         Intent intent = getIntent();
         itemName = intent.getStringExtra(EXTRA_ITEM_NAME);
+        itemId = intent.getStringExtra(EXTRA_ITEM_ID);
         if (itemName == null) itemName = "Menu item";
         String category = intent.getStringExtra(EXTRA_ITEM_CATEGORY);
         basePrice = intent.getDoubleExtra(EXTRA_ITEM_PRICE, 0.0);
@@ -113,7 +116,8 @@ public class CustomizationActivity extends AppCompatActivity {
         }
         if (hasOption("shots") && extraShots > 0) selectedOptions.add(extraShots + " extra shot(s)");
         CheckoutActivity.addCartItem(new CheckoutActivity.CartItem(
-                itemName, getItemPrice(), android.text.TextUtils.join(" · ", selectedOptions)));
+                itemId, itemName, getItemPrice(), android.text.TextUtils.join(" · ", selectedOptions),
+                hasOption("size") ? size : "", milk, hasOption("shots") ? extraShots : 0));
         Toast.makeText(this, itemName + " added to cart", Toast.LENGTH_SHORT).show();
         startActivity(new Intent(this, CheckoutActivity.class));
     }

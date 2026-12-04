@@ -4,6 +4,7 @@ import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
 import android.content.Intent;
 import android.os.Bundle;
+import android.view.View;
 import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -27,7 +28,9 @@ public class CheckoutActivity extends AppCompatActivity {
     private final Calendar pickup = Calendar.getInstance();
     private TextView validationMessage;
 
-    public static synchronized void addCartItem(CartItem item) { CART.add(item); }
+    public static synchronized void addCartItem(CartItem item) {
+        CART.add(item);
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -37,7 +40,8 @@ public class CheckoutActivity extends AppCompatActivity {
         validationMessage = findViewById(R.id.pickupValidationMessage);
         Calendar suggested = Calendar.getInstance();
         suggested.add(Calendar.MINUTE, 30);
-        if (suggested.get(Calendar.HOUR_OF_DAY) < OPEN_HOUR) suggested.set(Calendar.HOUR_OF_DAY, OPEN_HOUR);
+        if (suggested.get(Calendar.HOUR_OF_DAY) < OPEN_HOUR)
+            suggested.set(Calendar.HOUR_OF_DAY, OPEN_HOUR);
         if (suggested.get(Calendar.HOUR_OF_DAY) >= CLOSE_HOUR) {
             suggested.add(Calendar.DAY_OF_YEAR, 1);
             suggested.set(Calendar.HOUR_OF_DAY, OPEN_HOUR);
@@ -57,7 +61,9 @@ public class CheckoutActivity extends AppCompatActivity {
                 startActivity(new Intent(this, MenuActivity.class)));
         findViewById(R.id.checkoutCancelButton).setOnClickListener(v -> finish());
         findViewById(R.id.clearCartButton).setOnClickListener(v -> {
-            synchronized (CheckoutActivity.class) { CART.clear(); }
+            synchronized (CheckoutActivity.class) {
+                CART.clear();
+            }
             renderCart();
         });
         updatePickupLabels();
@@ -87,7 +93,7 @@ public class CheckoutActivity extends AppCompatActivity {
                 String lowerName = item.name.toLowerCase(Locale.US);
                 image.setImageResource(lowerName.contains("tea") ? R.drawable.pdf_artwork_4
                         : lowerName.contains("chocolate") ? R.drawable.pdf_artwork_3
-                        : R.drawable.pdf_artwork_2);
+                          : R.drawable.pdf_artwork_2);
 
                 LinearLayout details = new LinearLayout(this);
                 details.setOrientation(LinearLayout.VERTICAL);
@@ -140,7 +146,9 @@ public class CheckoutActivity extends AppCompatActivity {
                 remove.setTextColor(getColor(R.color.menu_text_primary));
                 remove.setBackgroundTintList(android.content.res.ColorStateList.valueOf(getColor(R.color.menu_surface)));
                 remove.setOnClickListener(v -> {
-                    synchronized (CheckoutActivity.class) { CART.remove(item); }
+                    synchronized (CheckoutActivity.class) {
+                        CART.remove(item);
+                    }
                     renderCart();
                 });
 
@@ -211,26 +219,61 @@ public class CheckoutActivity extends AppCompatActivity {
     }
 
     private void placeOrder() {
-        if (CART.isEmpty()) {
-            Toast.makeText(this, "Add an item before checking out", Toast.LENGTH_SHORT).show();
-            return;
+        List<OrderItem> lines = new ArrayList<>();
+        synchronized (CheckoutActivity.class) {
+            if (CART.isEmpty()) {
+                Toast.makeText(this, "Add an item before checking out", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            for (CartItem item : CART) {
+                if (item.itemId.isEmpty()) {
+                    Toast.makeText(this, item.name + " must be added from the Menu screen", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                lines.add(new OrderItem("", item.itemId, item.size, item.milk,
+                        item.extraShots, item.quantity, item.price * item.quantity));
+            }
         }
         if (!validatePickup()) return;
-        Toast.makeText(this, "Pickup time confirmed. Payment can be completed at the counter.", Toast.LENGTH_LONG).show();
-        synchronized (CheckoutActivity.class) { CART.clear(); }
-        finish();
+
+        View placeButton = findViewById(R.id.placeOrderButton);
+        placeButton.setEnabled(false);
+        String pickupTime = new SimpleDateFormat("HH:mm", Locale.US).format(pickup.getTime());
+        OrderRepository repository = new OrderRepository();
+        repository.submitOrder(repository.newOrderId(), pickupTime, lines, result -> {
+            if (result.isPlaced()) {
+                Toast.makeText(this, "Order placed. Payment can be completed at the counter.", Toast.LENGTH_LONG).show();
+                synchronized (CheckoutActivity.class) { CART.clear(); }
+                finish();
+            } else {
+                placeButton.setEnabled(true);
+                Toast.makeText(this, "Could not place the order: " + result.getStatus(), Toast.LENGTH_LONG).show();
+            }
+        });
     }
 
-    /** One cart row; in-memory until a persistent order backend is connected. */
+
+    /**
+     * One cart row; in-memory until a persistent order backend is connected.
+     */
     public static final class CartItem {
+        final String itemId;
         final String name;
         final double price;
         final String options;
+        final String size;
+        final String milk;
+        final int extraShots;
         int quantity = 1;
-        public CartItem(String name, double price, String options) {
+        public CartItem(String itemId, String name, double price, String options,
+                        String size, String milk, int extraShots) {
+            this.itemId = itemId == null ? "" : itemId;
             this.name = name;
             this.price = price;
             this.options = options == null ? "" : options;
+            this.size = size == null ? "" : size;
+            this.milk = milk == null ? "" : milk;
+            this.extraShots = extraShots;
         }
     }
 }

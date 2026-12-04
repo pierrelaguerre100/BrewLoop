@@ -50,6 +50,7 @@ public class MenuActivity extends AppCompatActivity {
         adapter = new MenuAdapter(shownItems, item -> {
             Intent intent = new Intent(this, CustomizationActivity.class);
             intent.putExtra(CustomizationActivity.EXTRA_ITEM_NAME, item.getName());
+            intent.putExtra(CustomizationActivity.EXTRA_ITEM_ID, item.getItemId());
             intent.putExtra(CustomizationActivity.EXTRA_ITEM_CATEGORY, item.getCategory());
             intent.putExtra(CustomizationActivity.EXTRA_ITEM_PRICE, item.getBasePrice());
             intent.putExtra(CustomizationActivity.EXTRA_IS_CUSTOMIZABLE, item.isCustomizable());
