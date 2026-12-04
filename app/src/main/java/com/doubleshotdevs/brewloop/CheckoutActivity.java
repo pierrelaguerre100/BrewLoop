@@ -10,7 +10,8 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
-
+import android.widget.CheckBox;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
 import java.text.SimpleDateFormat;
@@ -18,6 +19,11 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
 import java.util.Locale;
+
+import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.database.DataSnapshot;
+import com.google.firebase.database.DatabaseError;
+import com.google.firebase.database.ValueEventListener;
 
 /** Cart screen with pickup date/time validation before order submission. */
 public class CheckoutActivity extends AppCompatActivity {
@@ -27,6 +33,8 @@ public class CheckoutActivity extends AppCompatActivity {
 
     private final Calendar pickup = Calendar.getInstance();
     private TextView validationMessage;
+
+    private CheckBox rewardCheckbox;
 
     public static synchronized void addCartItem(CartItem item) {
         CART.add(item);
@@ -38,6 +46,9 @@ public class CheckoutActivity extends AppCompatActivity {
         setContentView(R.layout.activity_checkout);
 
         validationMessage = findViewById(R.id.pickupValidationMessage);
+        rewardCheckbox = findViewById(R.id.useRewardCheckbox);
+        rewardCheckbox.setOnCheckedChangeListener((button, checked) -> renderCart());
+        loadPointsBalance();
         Calendar suggested = Calendar.getInstance();
         suggested.add(Calendar.MINUTE, 30);
         if (suggested.get(Calendar.HOUR_OF_DAY) < OPEN_HOUR)
@@ -162,8 +173,12 @@ public class CheckoutActivity extends AppCompatActivity {
                 total += item.price * item.quantity;
             }
         }
+        double discount = rewardCheckbox.isChecked() ? Math.min(total, rewardDiscountForCart()) : 0;
         double tax = total * 0.10;
         ((TextView) findViewById(R.id.cartSubtotal)).setText(String.format(Locale.US, "Subtotal: $%.2f", total));
+        TextView discountView = findViewById(R.id.cartDiscount);
+        discountView.setVisibility(discount > 0 ? View.VISIBLE : View.GONE);
+        discountView.setText(String.format(Locale.US, "Reward: -$%.2f", discount));
         ((TextView) findViewById(R.id.cartTax)).setText(String.format(Locale.US, "Tax (10%%): $%.2f", tax));
         ((TextView) findViewById(R.id.cartTotal)).setText(String.format(Locale.US, "Total: $%.2f", total + tax));
         if (total == 0) {
@@ -173,6 +188,34 @@ public class CheckoutActivity extends AppCompatActivity {
             cartItems.addView(empty, 0);
         }
     }
+
+    private void loadPointsBalance() {
+        FirebaseUser user = FirebaseAccess.auth().getCurrentUser();
+        if (user == null) return;
+        FirebaseAccess.userProfile(FirebaseAccess.database(), user.getUid()).child("pointsBalance")
+                .addListenerForSingleValueEvent(new ValueEventListener() {
+                    @Override
+                    public void onDataChange(@NonNull DataSnapshot snapshot) {
+                        Integer balance = snapshot.getValue(Integer.class);
+                        if (balance != null && balance >= RewardsHelper.POINTS_FOR_FREE_DRINK) {
+                            rewardCheckbox.setVisibility(View.VISIBLE);
+                        }
+                    }
+
+                    @Override
+                    public void onCancelled(@NonNull DatabaseError error) {
+
+                    }
+                });
+    }
+
+        private double rewardDiscountForCart() {
+            double mostExpensive = 0;
+            synchronized (CheckoutActivity.class) {
+                for (CartItem item : CART) mostExpensive = Math.max(mostExpensive, item.price);
+            }
+            return RewardsHelper.rewardDiscount(mostExpensive);
+        }
 
     private void chooseDate() {
         DatePickerDialog dialog = new DatePickerDialog(this, (view, year, month, day) -> {
@@ -240,7 +283,7 @@ public class CheckoutActivity extends AppCompatActivity {
         placeButton.setEnabled(false);
         String pickupTime = new SimpleDateFormat("HH:mm", Locale.US).format(pickup.getTime());
         OrderRepository repository = new OrderRepository();
-        repository.submitOrder(repository.newOrderId(), pickupTime, lines, result -> {
+        repository.submitOrder(repository.newOrderId(), pickupTime, lines, rewardCheckbox.isChecked(), result ->  {
             if (result.isPlaced()) {
                 Toast.makeText(this, "Order placed. Payment can be completed at the counter.", Toast.LENGTH_LONG).show();
                 synchronized (CheckoutActivity.class) { CART.clear(); }
