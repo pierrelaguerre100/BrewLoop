@@ -22,19 +22,33 @@ import java.util.Locale;
 public class CheckoutActivity extends AppCompatActivity {
     private static final int OPEN_HOUR = 8;
     private static final int CLOSE_HOUR = 20; // Closing time is not a valid pickup time.
-    private static final List<CartItem> CART = new ArrayList<>();
+    //private static final List<CartItem> CART = new ArrayList<>();
+    private static final String KEY_PENDING_ORDER_ID = "pendingOrderId";
 
     private final Calendar pickup = Calendar.getInstance();
     private TextView validationMessage;
+    private final OrderRepository orderRepository = new OrderRepository();
 
-    public static synchronized void addCartItem(CartItem item) { CART.add(item); }
+    //public static synchronized void addCartItem(CartItem item) { CART.add(item); }
+    private Button placeOrderButton;
+    private String customerId;
+    private String pendingOrderId;
+    private boolean submitting;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        customerId = Session.requireSignedInUid(this);
+        if (customerId == null) return;
+        Session.claimCartFor(customerId);
         setContentView(R.layout.activity_checkout);
 
+        if (savedInstanceState != null) {
+            pendingOrderId = savedInstanceState.getString(KEY_PENDING_ORDER_ID);
+        }
         validationMessage = findViewById(R.id.pickupValidationMessage);
+        placeOrderButton = findViewById(R.id.placeOrderButton);
+
         Calendar suggested = Calendar.getInstance();
         suggested.add(Calendar.MINUTE, 30);
         if (suggested.get(Calendar.HOUR_OF_DAY) < OPEN_HOUR) suggested.set(Calendar.HOUR_OF_DAY, OPEN_HOUR);
@@ -57,7 +71,6 @@ public class CheckoutActivity extends AppCompatActivity {
                 startActivity(new Intent(this, MenuActivity.class)));
         findViewById(R.id.checkoutCancelButton).setOnClickListener(v -> finish());
         findViewById(R.id.clearCartButton).setOnClickListener(v -> {
-            synchronized (CheckoutActivity.class) { CART.clear(); }
             renderCart();
         });
         updatePickupLabels();
@@ -69,7 +82,7 @@ public class CheckoutActivity extends AppCompatActivity {
         cartItems.removeAllViews();
         double total = 0;
         synchronized (CheckoutActivity.class) {
-            for (CartItem item : CART) {
+            for (CartItem item : new ArrayList<>(Cart.getInstance().getItems())) {
                 LinearLayout row = new LinearLayout(this);
                 row.setOrientation(LinearLayout.HORIZONTAL);
                 row.setGravity(android.view.Gravity.CENTER_VERTICAL);
@@ -84,7 +97,7 @@ public class CheckoutActivity extends AppCompatActivity {
                 ImageView image = new ImageView(this);
                 image.setLayoutParams(new LinearLayout.LayoutParams(76, 76));
                 image.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                String lowerName = item.name.toLowerCase(Locale.US);
+                String lowerName = item.getName().toLowerCase(Locale.US);
                 image.setImageResource(lowerName.contains("tea") ? R.drawable.pdf_artwork_4
                         : lowerName.contains("chocolate") ? R.drawable.pdf_artwork_3
                         : R.drawable.pdf_artwork_2);
@@ -94,12 +107,12 @@ public class CheckoutActivity extends AppCompatActivity {
                 details.setPadding(12, 0, 8, 0);
                 details.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
                 TextView name = new TextView(this);
-                name.setText(item.name);
+                name.setText(item.getName());
                 name.setTextColor(getColor(R.color.menu_text_primary));
                 name.setTextSize(16);
                 name.setTypeface(name.getTypeface(), android.graphics.Typeface.BOLD);
                 TextView price = new TextView(this);
-                price.setText(String.format(Locale.US, "$%.2f", item.price));
+                price.setText(String.format(Locale.US, "$%.2f", item.getPrice()));
                 price.setTextColor(getColor(R.color.menu_accent));
                 details.addView(name);
                 details.addView(price);
@@ -110,15 +123,22 @@ public class CheckoutActivity extends AppCompatActivity {
                 minus.setTextColor(getColor(R.color.menu_text_primary));
                 minus.setBackgroundTintList(android.content.res.ColorStateList.valueOf(getColor(R.color.menu_surface_highlight)));
                 minus.setOnClickListener(v -> {
-                    synchronized (CheckoutActivity.class) {
-                        if (item.quantity > 1) item.quantity--;
-                        else CART.remove(item);
+                    if (submitting) {
+                        return;
+                    }
+                    if (item.getQuantity() > 1) {
+                        item.setQuantity(item.getQuantity() - 1);
+
+                    }
+                    else {
+                        Cart.getInstance().remove(Cart.getInstance().getItems().indexOf(item));
+                        renderCart();
                     }
                     renderCart();
                 });
 
                 TextView quantity = new TextView(this);
-                quantity.setText(String.valueOf(item.quantity));
+                quantity.setText(String.valueOf(item.getQuantity()));
                 quantity.setGravity(android.view.Gravity.CENTER);
                 quantity.setMinWidth(44);
                 quantity.setTextColor(getColor(R.color.menu_text_primary));
@@ -130,7 +150,7 @@ public class CheckoutActivity extends AppCompatActivity {
                 plus.setTextColor(getColor(R.color.menu_text_primary));
                 plus.setBackgroundTintList(android.content.res.ColorStateList.valueOf(getColor(R.color.menu_surface_highlight)));
                 plus.setOnClickListener(v -> {
-                    item.quantity++;
+                    item.setQuantity(item.getQuantity() + 1);
                     renderCart();
                 });
 
@@ -140,7 +160,8 @@ public class CheckoutActivity extends AppCompatActivity {
                 remove.setTextColor(getColor(R.color.menu_text_primary));
                 remove.setBackgroundTintList(android.content.res.ColorStateList.valueOf(getColor(R.color.menu_surface)));
                 remove.setOnClickListener(v -> {
-                    synchronized (CheckoutActivity.class) { CART.remove(item); }
+                    if (submitting) return;
+                    Cart.getInstance().remove(Cart.getInstance().getItems().indexOf(item));
                     renderCart();
                 });
 
@@ -151,14 +172,14 @@ public class CheckoutActivity extends AppCompatActivity {
                 row.addView(plus);
                 row.addView(remove);
                 cartItems.addView(row);
-                total += item.price * item.quantity;
+                total = Cart.getInstance().getTotal();
             }
         }
         double tax = total * 0.10;
         ((TextView) findViewById(R.id.cartSubtotal)).setText(String.format(Locale.US, "Subtotal: $%.2f", total));
         ((TextView) findViewById(R.id.cartTax)).setText(String.format(Locale.US, "Tax (10%%): $%.2f", tax));
         ((TextView) findViewById(R.id.cartTotal)).setText(String.format(Locale.US, "Total: $%.2f", total + tax));
-        if (total == 0) {
+        if (Cart.getInstance().getItems().isEmpty()) {
             TextView empty = new TextView(this);
             empty.setText("Your cart is empty.");
             empty.setTextSize(16);
@@ -211,26 +232,46 @@ public class CheckoutActivity extends AppCompatActivity {
     }
 
     private void placeOrder() {
-        if (CART.isEmpty()) {
+        if (submitting) return;
+        if (Cart.getInstance().getItems().isEmpty()) {
             Toast.makeText(this, "Add an item before checking out", Toast.LENGTH_SHORT).show();
             return;
         }
         if (!validatePickup()) return;
-        Toast.makeText(this, "Pickup time confirmed. Payment can be completed at the counter.", Toast.LENGTH_LONG).show();
-        synchronized (CheckoutActivity.class) { CART.clear(); }
-        finish();
+
+        if (pendingOrderId == null) pendingOrderId = orderRepository.newOrderId();
+        String time = new SimpleDateFormat("HH:mm", Locale.US).format(pickup.getTime());
+        List<OrderItem> lines = new ArrayList<>();
+        for (CartItem item : Cart.getInstance().getItems()) {
+            lines.add(new OrderItem(null, item.getItemId(), item.getSize(),
+                    item.getMilkType(), item.getExtraShots(), item.getQuantity(),
+                    item.getLineTotal()));
+        }
+        submitting = true;
+        placeOrderButton.setEnabled(false);
+        orderRepository.submitOrder(pendingOrderId, time, lines, result -> {
+            if (isFinishing() || isDestroyed()) return;
+            submitting = false;
+            placeOrderButton.setEnabled(true);
+            if (result.isPlaced()) {
+                Cart.getInstance().clear();
+                Toast.makeText(this, "Order placed! Pay at pickup.", Toast.LENGTH_LONG).show();
+                OrderTrackingActivity.open(this, result.getOrderId(), customerId);
+                finish();
+            } else {
+                String error = "Order was not saved: " + result.getStatus();
+                if (result.getProblem() != null) {
+                    error += " (" + result.getProblem() + ")";
+                }
+                validationMessage.setText(error);
+                Toast.makeText(this, error, Toast.LENGTH_LONG).show();
+            }
+        });
     }
 
-    /** One cart row; in-memory until a persistent order backend is connected. */
-    public static final class CartItem {
-        final String name;
-        final double price;
-        final String options;
-        int quantity = 1;
-        public CartItem(String name, double price, String options) {
-            this.name = name;
-            this.price = price;
-            this.options = options == null ? "" : options;
-        }
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putString(KEY_PENDING_ORDER_ID, pendingOrderId);
     }
 }

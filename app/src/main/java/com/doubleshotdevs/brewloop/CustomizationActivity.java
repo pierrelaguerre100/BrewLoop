@@ -3,6 +3,7 @@ package com.doubleshotdevs.brewloop;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
+import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.RadioGroup;
@@ -19,6 +20,7 @@ import java.util.Locale;
 
 /** Lets the customer choose options supported by the selected menu item. */
 public class CustomizationActivity extends AppCompatActivity {
+    public static final String EXTRA_ITEM_ID = "item_id";
     public static final String EXTRA_ITEM_NAME = "item_name";
     public static final String EXTRA_ITEM_CATEGORY = "item_category";
     public static final String EXTRA_ITEM_PRICE = "item_price";
@@ -32,6 +34,7 @@ public class CustomizationActivity extends AppCompatActivity {
     private RadioGroup sizeOptions;
     private Spinner milkOptions;
     private String itemName;
+    private String itemId;
     private boolean customizable;
     private List<String> options;
 
@@ -41,6 +44,7 @@ public class CustomizationActivity extends AppCompatActivity {
         setContentView(R.layout.activity_customization);
 
         Intent intent = getIntent();
+        itemId = intent.getStringExtra(EXTRA_ITEM_ID);
         itemName = intent.getStringExtra(EXTRA_ITEM_NAME);
         if (itemName == null) itemName = "Menu item";
         String category = intent.getStringExtra(EXTRA_ITEM_CATEGORY);
@@ -70,7 +74,28 @@ public class CustomizationActivity extends AppCompatActivity {
         milkOptions.setAdapter(milkAdapter);
 
         sizeOptions.setOnCheckedChangeListener((group, checkedId) -> updatePrice());
-        milkOptions.setOnItemSelectedListener(new SimpleItemSelectedListener(this::updatePrice));
+        milkOptions.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            private boolean firstSelection = true;
+
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                if (view instanceof TextView) {
+                    ((TextView) view).setTextColor(getColor(R.color.menu_text_primary));
+                }
+                updatePrice();
+                if (firstSelection) {
+                    firstSelection = false; // Do not show a popup at screen startup.
+                    return;
+                }
+                String milk = String.valueOf(parent.getItemAtPosition(position));
+                Toast.makeText(CustomizationActivity.this,
+                        "Selected: " + milk, Toast.LENGTH_SHORT).show();
+            }
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {
+                updatePrice();
+            }
+        });
         Button removeShot = findViewById(R.id.removeShot);
         Button addShot = findViewById(R.id.addShot);
         removeShot.setOnClickListener(v -> { if (extraShots > 0) extraShots--; updateShotCount(); updatePrice(); });
@@ -112,17 +137,29 @@ public class CustomizationActivity extends AppCompatActivity {
             selectedOptions.add(milk);
         }
         if (hasOption("shots") && extraShots > 0) selectedOptions.add(extraShots + " extra shot(s)");
-        CheckoutActivity.addCartItem(new CheckoutActivity.CartItem(
-                itemName, getItemPrice(), android.text.TextUtils.join(" · ", selectedOptions)));
+
+        if (itemId == null || itemId.isEmpty()) {
+            Toast.makeText(this, "Select an item from the live Menu", Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        // Store only the milk name, without the displayed upcharge text.
+        int separator = milk.indexOf(" ·");
+        if (separator >= 0) milk = milk.substring(0, separator);
+        if (milk.isEmpty()) {
+            milk = Cart.NOT_APPLICABLE;
+        }
+
+        // Check the signed-in customer.
+        String customerId = Session.requireSignedInUid(this);
+        if (customerId == null) {
+            return;
+        }
+
+        Session.claimCartFor(customerId);
+        Cart.getInstance().add(itemId, itemName, getItemPrice(), size, milk, extraShots);
         Toast.makeText(this, itemName + " added to cart", Toast.LENGTH_SHORT).show();
         startActivity(new Intent(this, CheckoutActivity.class));
     }
 
-    /** Small listener adapter to keep the price display in sync with milk selection. */
-    private static final class SimpleItemSelectedListener implements android.widget.AdapterView.OnItemSelectedListener {
-        private final Runnable onChanged;
-        SimpleItemSelectedListener(Runnable onChanged) { this.onChanged = onChanged; }
-        @Override public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) { onChanged.run(); }
-        @Override public void onNothingSelected(android.widget.AdapterView<?> parent) { onChanged.run(); }
-    }
 }

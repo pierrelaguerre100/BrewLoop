@@ -6,6 +6,8 @@ import android.graphics.Color;
 import android.os.Bundle;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.view.View;
+import android.widget.Button;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
@@ -34,6 +36,7 @@ public class OrderTrackingActivity extends AppCompatActivity {
     private TextView stepPreparing;
     private TextView stepReady;
     private TextView stepCompleted;
+    private Button backHomeButton;
 
     private DatabaseReference orderRef;
     private ValueEventListener orderListener;
@@ -72,6 +75,20 @@ public class OrderTrackingActivity extends AppCompatActivity {
         stepPreparing = findViewById(R.id.textStepPreparing);
         stepReady = findViewById(R.id.textStepReady);
         stepCompleted = findViewById(R.id.textStepCompleted);
+
+        backHomeButton = findViewById(R.id.buttonBackHome);
+
+        // Return to the Home screen when clicked.
+        backHomeButton.setOnClickListener(v -> {
+
+            Intent intent = new Intent(OrderTrackingActivity.this, HomeActivity.class);
+
+            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP |
+                            Intent.FLAG_ACTIVITY_SINGLE_TOP);
+
+            startActivity(intent);
+            finish();
+        });
 
         // The integrated customer app must supply the current customer ID.
         // This demo Intent extra does not securely authenticate the customer.
@@ -173,6 +190,18 @@ public class OrderTrackingActivity extends AppCompatActivity {
         updateStep(stepPreparing, 1 <= current, "2. Preparing");
         updateStep(stepReady, 2 <= current, "3. Ready for Pickup");
         updateStep(stepCompleted, 3 <= current, "4. Completed");
+
+        // Show Back to Home only when the order is completed.
+        if (OrderStatus.COMPLETED.equals(status)) {
+
+            backHomeButton.setVisibility(View.VISIBLE);
+
+            messageText.setText("Your order is complete! Thank you for ordering from BrewLoop. Please show this screen to one of our staff member to pick up your order!");
+
+        } else {
+
+            backHomeButton.setVisibility(View.GONE);
+        }
     }
 
     /**
