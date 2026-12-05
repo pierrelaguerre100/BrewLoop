@@ -47,8 +47,7 @@ public class HomeActivity extends AppCompatActivity {
         });
         findViewById(R.id.homeNavFavorites).setOnClickListener(v -> openFavorites());
         findViewById(R.id.homeNavCart).setOnClickListener(v -> openCart());
-        findViewById(R.id.homeOffers).setOnClickListener(v ->
-                Toast.makeText(this, "No active offers right now", Toast.LENGTH_SHORT).show());
+        findViewById(R.id.homeTrackOrder).setOnClickListener(v -> openActivityOrder());
         findViewById(R.id.homeRewards).setOnClickListener(v -> openRewards());
         findViewById(R.id.homeOrderHistory).setOnClickListener(v -> openOrderHistory());
         
@@ -71,6 +70,9 @@ public class HomeActivity extends AppCompatActivity {
 
     private void openCart() {
         startActivity(new Intent(this, CheckoutActivity.class));
+    }
+    private void openActivityOrder() {
+        startActivity(new Intent(this, MyActiveOrdersActivity.class));
     }
     
     private void openRewards() {

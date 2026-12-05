@@ -22,6 +22,8 @@ import com.google.firebase.database.Transaction;
 import com.google.firebase.database.ValueEventListener;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -35,7 +37,7 @@ public class StaffOrdersFragment extends Fragment {
     private final Map<String, String> menuNames = new HashMap<>();
 
     private StaffOrderAdapter adapter;
-    private TextView activeCount, readyCount, connectionText;
+    private TextView activeCount, readyCount, connectionText, greetingStaff;
     private DatabaseReference ordersRef, itemsRef, menuRef;
     private ValueEventListener ordersListener, itemsListener, menuListener;
 
@@ -53,6 +55,8 @@ public class StaffOrdersFragment extends Fragment {
         activeCount = view.findViewById(R.id.textStaffActiveCount);
         readyCount = view.findViewById(R.id.textStaffReadyCount);
         connectionText = view.findViewById(R.id.textStaffConnection);
+        greetingStaff = view.findViewById(R.id.textGreetingStaff);
+        loadStaffGreeting();
 
         /**
          * Signs out the current staff member when the
@@ -77,6 +81,45 @@ public class StaffOrdersFragment extends Fragment {
         loadOrders();
         loadOrderItems();
         loadMenuNames();
+    }
+
+    /**
+     * Retrieves the current staff member's name from Firebase
+     * and displays a personalized greeting.
+     */
+    private void loadStaffGreeting() {
+        String staffId = Session.requireSignedInUid(requireActivity());
+
+        if (staffId == null) {
+            return;
+        }
+
+        FirebaseAccess.userProfile(FirebaseAccess.database(), staffId)
+                .addListenerForSingleValueEvent(new ValueEventListener() {
+
+                    @Override
+                    public void onDataChange(@NonNull DataSnapshot snapshot) {
+                        if (getView() == null) {
+                            return;
+                        }
+
+                        String name = snapshot.child(User.FIELD_FULL_NAME)
+                                .getValue(String.class);
+
+                        if (name == null || name.trim().isEmpty()) {
+                            name = "Staff";
+                        }
+
+                        greetingStaff.setText("Hi, " + name + "!");
+                    }
+
+                    @Override
+                    public void onCancelled(@NonNull DatabaseError error) {
+                        if (getView() != null) {
+                            greetingStaff.setText("Hi, Staff!");
+                        }
+                    }
+                });
     }
     /** Reads the Orders node and refreshes the list when an order changes. */
     private void loadOrders() {
@@ -158,9 +201,39 @@ public class StaffOrdersFragment extends Fragment {
         menuRef.addValueEventListener(menuListener);
     }
 
-    /** Updates the RecyclerView and the two counts at the top of the dashboard. */
+    /**
+     * Sorts orders by pickup date and time,
+     * refreshes the order list, and updates the counters.
+     */
     private void refreshScreen() {
         if (adapter == null) return;
+
+        Collections.sort(orders, new Comparator<Order>() {
+            @Override
+            public int compare(Order first, Order second) {
+
+                String firstDate = first.pickupDate == null
+                        ? "9999-12-31" : first.pickupDate;
+
+                String secondDate = second.pickupDate == null
+                        ? "9999-12-31" : second.pickupDate;
+
+                int dateComparison = firstDate.compareTo(secondDate);
+
+                if (dateComparison != 0) {
+                    return dateComparison;
+                }
+
+                String firstTime = first.pickupTime == null
+                        ? "99:99" : first.pickupTime;
+
+                String secondTime = second.pickupTime == null
+                        ? "99:99" : second.pickupTime;
+
+                return firstTime.compareTo(secondTime);
+            }
+        });
+
         adapter.setData(orders, itemsByOrder, menuNames);
 
         int active = 0;

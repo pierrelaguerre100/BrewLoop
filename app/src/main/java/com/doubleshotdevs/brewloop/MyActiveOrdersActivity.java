@@ -3,6 +3,7 @@ package com.doubleshotdevs.brewloop;
 import android.os.Bundle;
 import android.content.Context;
 import android.content.Intent;
+import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -28,6 +29,7 @@ public class MyActiveOrdersActivity extends AppCompatActivity {
     private Query myOrdersQuery;
     private ValueEventListener myOrdersListener;
     private String customerId;
+    private Button backHomeButton;
 
     public static void open(Context context, String userID) {
         Intent intent = new Intent(context, MyActiveOrdersActivity.class);
@@ -47,6 +49,17 @@ public class MyActiveOrdersActivity extends AppCompatActivity {
 
         listContainer = findViewById(R.id.activeOrdersList);
         messageText = findViewById(R.id.textActiveOrdersMessage);
+        backHomeButton = findViewById(R.id.buttonBackHome);
+        backHomeButton.setOnClickListener(v -> {
+
+            Intent intent = new Intent(MyActiveOrdersActivity.this, HomeActivity.class);
+
+            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP |
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP);
+
+            startActivity(intent);
+            finish();
+        });
 
         customerId = Session.requireSignedInUid(this);
 

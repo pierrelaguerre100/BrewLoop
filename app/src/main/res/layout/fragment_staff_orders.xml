@@ -27,12 +27,14 @@
         android:textColor="#302016" />
 
     <TextView
+        android:id="@+id/textGreetingStaff"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
-        android:text="WEEK 3 · Firebase Realtime Database"
-        android:textSize="12sp"
-        android:textColor="#866F61" />
+        android:text="Hi, Staff!"
+        android:textSize="20sp"
+        android:textStyle="bold"
+        android:textColor="#684A38" />
 
     <TextView
         android:id="@+id/textStaffConnection"

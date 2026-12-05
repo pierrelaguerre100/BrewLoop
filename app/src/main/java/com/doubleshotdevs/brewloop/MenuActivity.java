@@ -94,7 +94,7 @@ public class MenuActivity extends AppCompatActivity {
             return;
         }
 
-        menuRef = FirebaseDatabase.getInstance().getReference("MenuItems");
+        menuRef = FirebaseAccess.node(FirebaseNodes.MENU_ITEMS);
         menuListener = new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {

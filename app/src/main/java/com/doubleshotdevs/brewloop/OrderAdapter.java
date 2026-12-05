@@ -68,7 +68,7 @@ public class OrderAdapter extends RecyclerView.Adapter<OrderAdapter.OrderViewHol
     public void onBindViewHolder(@NonNull final OrderViewHolder holder, int position) {
         final Order order = orders.get(position);
 
-        holder.textOrderTitle.setText(order.orderID + " - Pickup " + order.pickupTime);
+        holder.textOrderTitle.setText(order.orderID + " - Pickup " + PickupDateTimeFormatter.format(order.pickupDate, order.pickupTime));
         holder.textOrderStatus.setText(order.status);
 
         String points;

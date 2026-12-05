@@ -36,7 +36,7 @@ public class OrderTrackingActivity extends AppCompatActivity {
     private TextView stepPreparing;
     private TextView stepReady;
     private TextView stepCompleted;
-    private Button backHomeButton;
+    private Button backMyActiveOrders;
 
     private DatabaseReference orderRef;
     private ValueEventListener orderListener;
@@ -76,15 +76,12 @@ public class OrderTrackingActivity extends AppCompatActivity {
         stepReady = findViewById(R.id.textStepReady);
         stepCompleted = findViewById(R.id.textStepCompleted);
 
-        backHomeButton = findViewById(R.id.buttonBackHome);
+        backMyActiveOrders = findViewById(R.id.buttonBackMyActiveOrders);
 
-        // Return to the Home screen when clicked.
-        backHomeButton.setOnClickListener(v -> {
+        // Return to the My Active Orders screen when clicked.
+        backMyActiveOrders.setOnClickListener(v -> {
 
-            Intent intent = new Intent(OrderTrackingActivity.this, HomeActivity.class);
-
-            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP |
-                            Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            Intent intent = new Intent(OrderTrackingActivity.this, MyActiveOrdersActivity.class);
 
             startActivity(intent);
             finish();
@@ -144,11 +141,12 @@ public class OrderTrackingActivity extends AppCompatActivity {
                     return;
                 }
 
-                String pickup = snapshot.child("pickupTime").getValue(String.class);
+                String pickupDate = snapshot.child("pickupDate").getValue(String.class);
+                String pickupTime = snapshot.child("pickupTime").getValue(String.class);
                 String status = snapshot.child("status").getValue(String.class);
                 Double total = snapshot.child("totalPrice").getValue(Double.class);
 
-                pickupText.setText(pickup == null ? "Not set" : pickup);
+                pickupText.setText(PickupDateTimeFormatter.format(pickupDate, pickupTime));
                 totalText.setText(total == null ? "Not set"
                         : String.format(Locale.US, "$%.2f", total));
                 statusText.setText(OrderStatus.displayName(status));
@@ -192,15 +190,13 @@ public class OrderTrackingActivity extends AppCompatActivity {
         updateStep(stepCompleted, 3 <= current, "4. Completed");
 
         // Show Back to Home only when the order is completed.
-        if (OrderStatus.COMPLETED.equals(status)) {
+        if (OrderStatus.READY.equals(status)) {
 
-            backHomeButton.setVisibility(View.VISIBLE);
-
-            messageText.setText("Your order is complete! Thank you for ordering from BrewLoop. Please show this screen to one of our staff member to pick up your order!");
+            messageText.setText("Your order is Ready for Pickup! Thank you for ordering from BrewLoop. Please show this screen to one of our staff member to pick up your order!");
 
         } else {
 
-            backHomeButton.setVisibility(View.GONE);
+            backMyActiveOrders.setVisibility(View.VISIBLE);
         }
     }
 

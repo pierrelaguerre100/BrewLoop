@@ -20,9 +20,9 @@ import java.util.Locale;
 
 /** Cart screen with pickup date/time validation before order submission. */
 public class CheckoutActivity extends AppCompatActivity {
-    private static final int OPEN_HOUR = 8;
-    private static final int CLOSE_HOUR = 20; // Closing time is not a valid pickup time.
-    //private static final List<CartItem> CART = new ArrayList<>();
+    public static final int OPEN_HOUR = 8;
+    public static final int CLOSE_HOUR = 20;
+    public static final int LEAD_MINUTES = 30;
     private static final String KEY_PENDING_ORDER_ID = "pendingOrderId";
 
     private final Calendar pickup = Calendar.getInstance();
@@ -49,17 +49,19 @@ public class CheckoutActivity extends AppCompatActivity {
         validationMessage = findViewById(R.id.pickupValidationMessage);
         placeOrderButton = findViewById(R.id.placeOrderButton);
 
-        Calendar suggested = Calendar.getInstance();
-        suggested.add(Calendar.MINUTE, 30);
-        if (suggested.get(Calendar.HOUR_OF_DAY) < OPEN_HOUR) suggested.set(Calendar.HOUR_OF_DAY, OPEN_HOUR);
-        if (suggested.get(Calendar.HOUR_OF_DAY) >= CLOSE_HOUR) {
-            suggested.add(Calendar.DAY_OF_YEAR, 1);
-            suggested.set(Calendar.HOUR_OF_DAY, OPEN_HOUR);
+        if (savedInstanceState != null && savedInstanceState.containsKey("pickupMillis")) {
+            pickup.setTimeInMillis(savedInstanceState.getLong("pickupMillis"));
+        } else {
+            Calendar suggested = Calendar.getInstance();
+            suggested.add(Calendar.MINUTE, LEAD_MINUTES + 1);
+            if (suggested.get(Calendar.HOUR_OF_DAY) < OPEN_HOUR) {
+                suggested.set(Calendar.HOUR_OF_DAY, OPEN_HOUR);
+                suggested.set(Calendar.MINUTE, 0);
+            }
+            suggested.set(Calendar.SECOND, 0);
+            suggested.set(Calendar.MILLISECOND, 0);
+            pickup.setTimeInMillis(suggested.getTimeInMillis());
         }
-        suggested.set(Calendar.MINUTE, 0);
-        suggested.set(Calendar.SECOND, 0);
-        suggested.set(Calendar.MILLISECOND, 0);
-        pickup.setTimeInMillis(suggested.getTimeInMillis());
 
         Button dateButton = findViewById(R.id.pickupDateButton);
         Button timeButton = findViewById(R.id.pickupTimeButton);
@@ -71,6 +73,8 @@ public class CheckoutActivity extends AppCompatActivity {
                 startActivity(new Intent(this, MenuActivity.class)));
         findViewById(R.id.checkoutCancelButton).setOnClickListener(v -> finish());
         findViewById(R.id.clearCartButton).setOnClickListener(v -> {
+            if (submitting) return;
+            Cart.getInstance().clear();
             renderCart();
         });
         updatePickupLabels();
@@ -128,11 +132,9 @@ public class CheckoutActivity extends AppCompatActivity {
                     }
                     if (item.getQuantity() > 1) {
                         item.setQuantity(item.getQuantity() - 1);
-
                     }
                     else {
                         Cart.getInstance().remove(Cart.getInstance().getItems().indexOf(item));
-                        renderCart();
                     }
                     renderCart();
                 });
@@ -150,6 +152,7 @@ public class CheckoutActivity extends AppCompatActivity {
                 plus.setTextColor(getColor(R.color.menu_text_primary));
                 plus.setBackgroundTintList(android.content.res.ColorStateList.valueOf(getColor(R.color.menu_surface_highlight)));
                 plus.setOnClickListener(v -> {
+                    if (submitting) return;
                     item.setQuantity(item.getQuantity() + 1);
                     renderCart();
                 });
@@ -222,9 +225,15 @@ public class CheckoutActivity extends AppCompatActivity {
             validationMessage.setText("Choose a pickup time in the future.");
             return false;
         }
+        Calendar earliest = (Calendar) now.clone();
+        earliest.add(Calendar.MINUTE, LEAD_MINUTES);
+        if (pickup.before(earliest)) {
+            validationMessage.setText("Please allow at least 30 minutes for preparation.");
+            return false;
+        }
         int hour = pickup.get(Calendar.HOUR_OF_DAY);
         if (hour < OPEN_HOUR || hour >= CLOSE_HOUR) {
-            validationMessage.setText("Pickup must be between 8:00 AM and 8:00 PM.");
+            validationMessage.setText("Pickup must be between 7:00 AM and 6:00 PM.");
             return false;
         }
         validationMessage.setText("");
@@ -240,6 +249,7 @@ public class CheckoutActivity extends AppCompatActivity {
         if (!validatePickup()) return;
 
         if (pendingOrderId == null) pendingOrderId = orderRepository.newOrderId();
+        String date = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(pickup.getTime());
         String time = new SimpleDateFormat("HH:mm", Locale.US).format(pickup.getTime());
         List<OrderItem> lines = new ArrayList<>();
         for (CartItem item : Cart.getInstance().getItems()) {
@@ -249,7 +259,7 @@ public class CheckoutActivity extends AppCompatActivity {
         }
         submitting = true;
         placeOrderButton.setEnabled(false);
-        orderRepository.submitOrder(pendingOrderId, time, lines, result -> {
+        orderRepository.submitOrder(pendingOrderId, date, time, lines, result -> {
             if (isFinishing() || isDestroyed()) return;
             submitting = false;
             placeOrderButton.setEnabled(true);
@@ -273,5 +283,6 @@ public class CheckoutActivity extends AppCompatActivity {
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putString(KEY_PENDING_ORDER_ID, pendingOrderId);
+        outState.putLong("pickupMillis", pickup.getTimeInMillis());
     }
 }

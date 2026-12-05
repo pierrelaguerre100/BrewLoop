@@ -85,7 +85,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Pickup 09:20"
+                android:text="Pickup 12/04/2026 09:20AM"
                 android:textColor="#756052"
                 android:textSize="13sp" />
 

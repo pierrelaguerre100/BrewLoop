@@ -73,7 +73,7 @@ public class StaffOrderAdapter extends RecyclerView.Adapter<StaffOrderAdapter.Or
         Order order = orders.get(position);
         holder.orderId.setText("Order " + order.orderID);
         holder.customerId.setText("Customer: " + order.userID);
-        holder.pickup.setText("Pickup " + order.pickupTime);
+        holder.pickup.setText("Pickup " + PickupDateTimeFormatter.format(order.pickupDate, order.pickupTime));
         holder.total.setText(String.format(Locale.US, "$%.2f", order.totalPrice));
         holder.status.setText(OrderStatus.displayName(order.status));
         holder.items.setText(createItemSummary(itemsByOrder.getOrDefault(

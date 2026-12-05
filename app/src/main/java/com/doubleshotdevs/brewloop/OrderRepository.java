@@ -19,6 +19,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 
 /**
  * Submits a customer's order to {@code Orders} and {@code OrderItems}.
@@ -132,12 +134,13 @@ public class OrderRepository {
      * {@code itemTotal} are used from each line; IDs and ownership are set here.</p>
      *
      * @param orderId    an ID from {@link #newOrderId()}, reused for retries
+     * @param pickupDate the pickup date in [@code yyyy-MM-dd} format
      * @param pickupTime the pickup time in {@code HH:mm} format, already checked against the
      *                   shop hours with {@link PickupTimeValidator}
      * @param lines      the order lines
      * @param callback   receives the result on the main thread
      */
-    public void submitOrder(@NonNull String orderId, @NonNull String pickupTime,
+    public void submitOrder(@NonNull String orderId, @NonNull String pickupDate, @NonNull String pickupTime,
                             @NonNull List<OrderItem> lines, @NonNull SubmitCallback callback) {
         Submission submission = new Submission(orderId, callback);
         FirebaseUser user = auth.getCurrentUser();
@@ -153,13 +156,28 @@ public class OrderRepository {
             submission.finishLater(OrderSubmitResult.Status.INVALID_PICKUP_TIME, null);
             return;
         }
+
+        try {
+            LocalDate date = LocalDate.parse(pickupDate);
+
+            if (date.isBefore(LocalDate.now())) {
+                submission.finishLater(
+                        OrderSubmitResult.Status.INVALID_PICKUP_TIME, null);
+                return;
+            }
+        } catch (DateTimeParseException e) {
+            submission.finishLater(
+                    OrderSubmitResult.Status.INVALID_PICKUP_TIME, null);
+            return;
+        }
+
         List<OrderItem> copies = copyLines(orderId, lines);
         OrderValidator.Problem problem = OrderValidator.checkLines(copies);
         if (problem != null) {
             submission.finishLater(OrderSubmitResult.Status.INVALID_ORDER, problem);
             return;
         }
-        submission.start(user.getUid(), pickupTime, copies);
+        submission.start(user.getUid(), pickupDate, pickupTime, copies);
     }
 
     /**
@@ -192,18 +210,20 @@ public class OrderRepository {
      *
      * @param orderId    the order ID
      * @param uid        the customer's UID
+     * @param pickupDate the pickup date
      * @param pickupTime the pickup time
      * @param lines      validated lines from {@link #copyLines}
      * @return paths relative to the database root, mapped to the records to store
      */
     @NonNull
     static Map<String, Object> buildOrderUpdate(@NonNull String orderId, @NonNull String uid,
+                                                @NonNull String pickupDate,
                                                 @NonNull String pickupTime,
                                                 @NonNull List<OrderItem> lines) {
         double total = OrderValidator.toDollars(OrderValidator.totalCents(lines));
         // Points this order is worth, using the rewards feature's own rule. They are awarded
         // later, when staff complete the order, so pointsAwarded starts false.
-        Order order = new Order(uid, STATUS_RECEIVED, pickupTime, total,
+        Order order = new Order(uid, STATUS_RECEIVED, pickupDate, pickupTime, total,
                 RewardsHelper.calculatePoints(total), false, false);
         order.orderID = orderId;
 
@@ -250,10 +270,11 @@ public class OrderRepository {
          * Starts the checks and the write.
          *
          * @param uid        the signed-in customer's UID
+         * @param pickupDate the pickup date
          * @param pickupTime the pickup time
          * @param lines      lines that passed {@link OrderValidator#checkLines}
          */
-        void start(@NonNull String uid, @NonNull String pickupTime,
+        void start(@NonNull String uid, @NonNull String pickupDate, @NonNull String pickupTime,
                    @NonNull List<OrderItem> lines) {
             mainHandler.postDelayed(timeout, timeoutMillis);
             readOnce(FirebaseAccess.userProfile(database, uid), profile -> {
@@ -277,7 +298,7 @@ public class OrderRepository {
                             finish(OrderSubmitResult.Status.INVALID_ORDER, problem);
                             return;
                         }
-                        write(uid, buildOrderUpdate(orderId, uid, pickupTime, lines));
+                        write(uid, buildOrderUpdate(orderId, uid, pickupDate, pickupTime, lines));
                     });
                 });
             });

@@ -16,21 +16,12 @@ import java.util.Set;
 
 public class FavoriteActivity extends AppCompatActivity {
     private static final Set<String> FAVORITES = new LinkedHashSet<>();
-
-    static {
-        FAVORITES.add("Cappuccino");
-        FAVORITES.add("Green Tea");
-        FAVORITES.add("Hot Chocolate");
-    }
-
     public static void addFavorite(String name) {
         FAVORITES.add(name);
     }
-
     public static void removeFavorite(String name) {
         FAVORITES.remove(name);
     }
-
     public static boolean isFavorite(String name) {
         return FAVORITES.contains(name);
     }

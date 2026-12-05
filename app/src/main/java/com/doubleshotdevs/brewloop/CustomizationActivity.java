@@ -102,7 +102,18 @@ public class CustomizationActivity extends AppCompatActivity {
         addShot.setOnClickListener(v -> { if (extraShots < 5) extraShots++; updateShotCount(); updatePrice(); });
 
         findViewById(R.id.addToCartButton).setOnClickListener(v -> addToCart());
-        findViewById(R.id.cancelCustomizationButton).setOnClickListener(v -> finish());
+        findViewById(R.id.cancelCustomizationButton).setOnClickListener(v -> {
+
+            intent.setClass(CustomizationActivity.this, MenuActivity.class);
+
+            intent.addFlags(
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP |
+                            Intent.FLAG_ACTIVITY_SINGLE_TOP
+            );
+
+            startActivity(intent);
+            finish();
+        });
         findViewById(R.id.customizationBackButton).setOnClickListener(v -> finish());
         updateShotCount();
         updatePrice();
