@@ -81,6 +81,11 @@ public class StaffOrdersFragment extends Fragment {
         loadOrders();
         loadOrderItems();
         loadMenuNames();
+        RewardsHelper.awardPendingPoints((awarded, message) -> {
+            if (!awarded && isAdded()) {
+                showError(message);
+            }
+        });
     }
 
     /**
@@ -273,7 +278,11 @@ public class StaffOrdersFragment extends Fragment {
                         if (error == null && committed &&
                                 OrderStatus.COMPLETED.equals(next)) {
 
-                            RewardsHelper.awardPoints(order.orderID);
+                            RewardsHelper.awardPoints(order.orderID, (awarded, message) -> {
+                                if(!awarded && isAdded()) {
+                                    showError(message);
+                                }
+                            });
                         }
 
                         if (!isAdded()) return;
