@@ -28,16 +28,14 @@ import com.google.firebase.database.ValueEventListener;
 
 /** Cart screen with pickup date/time validation before order submission. */
 public class CheckoutActivity extends AppCompatActivity {
-    public static final int OPEN_HOUR = 8;
-    public static final int CLOSE_HOUR = 20;
+    public static final int OPEN_HOUR = 7;
+    public static final int CLOSE_HOUR = 18;
     public static final int LEAD_MINUTES = 30;
     private static final String KEY_PENDING_ORDER_ID = "pendingOrderId";
 
     private final Calendar pickup = Calendar.getInstance();
     private TextView validationMessage;
     private final OrderRepository orderRepository = new OrderRepository();
-
-    //public static synchronized void addCartItem(CartItem item) { CART.add(item); }
     private Button placeOrderButton;
     private String customerId;
     private String pendingOrderId;
@@ -246,6 +244,7 @@ public class CheckoutActivity extends AppCompatActivity {
             pickup.set(Calendar.HOUR_OF_DAY, hour);
             pickup.set(Calendar.MINUTE, minute);
             pickup.set(Calendar.SECOND, 0);
+            pickup.set(Calendar.MILLISECOND, 0);
             updatePickupLabels();
             validatePickup();
         }, pickup.get(Calendar.HOUR_OF_DAY), pickup.get(Calendar.MINUTE), false).show();

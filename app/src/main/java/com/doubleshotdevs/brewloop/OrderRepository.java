@@ -20,6 +20,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
 
 /**
@@ -134,7 +136,7 @@ public class OrderRepository {
      * {@code itemTotal} are used from each line; IDs and ownership are set here.</p>
      *
      * @param orderId    an ID from {@link #newOrderId()}, reused for retries
-     * @param pickupDate the pickup date in [@code yyyy-MM-dd} format
+     * @param pickupDate the pickup date in {@code yyyy-MM-dd} format
      * @param pickupTime the pickup time in {@code HH:mm} format, already checked against the
      *                   shop hours with {@link PickupTimeValidator}
      * @param lines      the order lines
@@ -142,10 +144,9 @@ public class OrderRepository {
      */
     public void submitOrder(@NonNull String orderId, @NonNull String pickupDate, @NonNull String pickupTime,
                             @NonNull List<OrderItem> lines, @NonNull SubmitCallback callback) {
-        submitOrder(orderId, pickupTime, lines, false, callback);
+        submitOrder(orderId, pickupDate, pickupTime, lines, false, callback);
     }
-
-    public void submitOrder(@NonNull String orderId, @NonNull String pickupTime,
+    public void submitOrder(@NonNull String orderId, @NonNull String pickupDate, @NonNull String pickupTime,
                             @NonNull List<OrderItem> lines, boolean useReward,
                             @NonNull SubmitCallback callback) {
         Submission submission = new Submission(orderId, callback);
@@ -227,9 +228,16 @@ public class OrderRepository {
                                                 @NonNull String pickupDate,
                                                 @NonNull String pickupTime,
                                                 @NonNull List<OrderItem> lines) {
-        return buildOrderUpdate(orderId, uid, pickupTime, lines, false, 0);
+        return buildOrderUpdate(orderId, uid, pickupDate, pickupTime, lines, false, 0);
     }
-
+    @NonNull
+    static Map<String, Object> buildOrderUpdate(@NonNull String orderId,
+                                                @NonNull String uid,
+                                                @NonNull String pickupDate,
+                                                @NonNull String pickupTime,
+                                                @NonNull List<OrderItem> lines,
+                                                boolean useReward,
+                                                int pointsBalance) {
         long totalCents = OrderValidator.totalCents(lines);
         if (useReward) {
             long discountCents = OrderValidator.toCents(rewardDiscountFor(lines));
@@ -314,15 +322,21 @@ public class OrderRepository {
                     finish(OrderSubmitResult.Status.NOT_A_CUSTOMER, null);
                     return;
                 }
-                if (useReward && user.pointsBalance < RewardsHelper.POINTS_FOR_FREE_DRINK) {
-                    finish(OrderSubmitResult.Status.NOT_ENOUGH_POINTS, null);
-                    return;
-                }
                 readOnce(database.getReference(FirebaseNodes.ORDERS).child(orderId), existing -> {
                     if (existing.exists()) {
                         Object owner = existing.child("userID").getValue();
                         finish(uid.equals(owner) ? OrderSubmitResult.Status.ALREADY_PLACED
                                 : OrderSubmitResult.Status.ID_CONFLICT, null);
+                        return;
+                    }
+                    if (LocalDateTime.of(LocalDate.parse(pickupDate),
+                            PickupTimeValidator.parse(pickupTime)).isBefore(
+                            LocalDateTime.now().plusMinutes(CheckoutActivity.LEAD_MINUTES))) {
+                        finish(OrderSubmitResult.Status.INVALID_PICKUP_TIME, null);
+                        return;
+                    }
+                    if (useReward && user.pointsBalance < RewardsHelper.POINTS_FOR_FREE_DRINK) {
+                        finish(OrderSubmitResult.Status.NOT_ENOUGH_POINTS, null);
                         return;
                     }
                     readOnce(database.getReference(FirebaseNodes.MENU_ITEMS), menu -> {

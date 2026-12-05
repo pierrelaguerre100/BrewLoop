@@ -90,7 +90,9 @@ public class MyActiveOrdersActivity extends AppCompatActivity {
                     String orderId = child.getKey();
                     if (orderId == null || !OrderStatus.isActive(status)) continue;
                     active++;
-                    addOrderButton(orderId, status);
+                    addOrderButton(orderId, status,
+                            child.child("pickupDate").getValue(String.class),
+                            child.child("pickupTime").getValue(String.class));
                 }
                 messageText.setText(active == 0
                         ? "You have no active orders. Past orders are in Order History."
@@ -121,11 +123,14 @@ public class MyActiveOrdersActivity extends AppCompatActivity {
      *
      * @param orderId Firebase order key
      * @param status current order status
+     * @param pickupDate scheduled pickup date
+     * @param pickupTime scheduled pickup time
      */
-    private void addOrderButton(String orderId, String status) {
+    private void addOrderButton(String orderId, String status, String pickupDate, String pickupTime) {
         Button button = new Button(this);
         button.setText("Order #" + orderId + "  •  "
-                + OrderStatus.displayName(status));
+                + OrderStatus.displayName(status) + "\nPickup "
+                + PickupDateTimeFormatter.format(pickupDate, pickupTime));
         button.setAllCaps(false);
         button.setOnClickListener(v -> {OrderTrackingActivity.open(this, orderId, customerId);
         });
