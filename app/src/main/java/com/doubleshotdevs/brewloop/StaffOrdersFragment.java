@@ -80,6 +80,14 @@ public class StaffOrdersFragment extends Fragment {
         itemsRef = database.getReference("OrderItems");
         menuRef = database.getReference("MenuItems");
 
+        loadOrders();
+        loadOrderItems();
+        loadMenuNames();
+        RewardsHelper.awardPendingPoints((awarded, message) -> {
+            if (!awarded && isAdded()) {
+                showError(message);
+            }
+        });
     }
 
     /** Rechecks the authenticated role before attaching live order listeners. */
@@ -289,7 +297,11 @@ public class StaffOrdersFragment extends Fragment {
                         if (error == null && committed &&
                                 OrderStatus.COMPLETED.equals(next)) {
 
-                            RewardsHelper.awardPoints(order.orderID);
+                            RewardsHelper.awardPoints(order.orderID, (awarded, message) -> {
+                                if(!awarded && isAdded()) {
+                                    showError(message);
+                                }
+                            });
                         }
 
                         pendingOrders.remove(order.orderID);
