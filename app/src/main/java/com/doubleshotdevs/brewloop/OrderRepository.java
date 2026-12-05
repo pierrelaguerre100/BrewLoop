@@ -142,7 +142,14 @@ public class OrderRepository {
      */
     public void submitOrder(@NonNull String orderId, @NonNull String pickupDate, @NonNull String pickupTime,
                             @NonNull List<OrderItem> lines, @NonNull SubmitCallback callback) {
+        submitOrder(orderId, pickupTime, lines, false, callback);
+    }
+
+    public void submitOrder(@NonNull String orderId, @NonNull String pickupTime,
+                            @NonNull List<OrderItem> lines, boolean useReward,
+                            @NonNull SubmitCallback callback) {
         Submission submission = new Submission(orderId, callback);
+
         FirebaseUser user = auth.getCurrentUser();
         if (user == null || !UserProfileParser.isValidUid(user.getUid())) {
             submission.finishLater(OrderSubmitResult.Status.NOT_SIGNED_IN, null);
@@ -177,7 +184,7 @@ public class OrderRepository {
             submission.finishLater(OrderSubmitResult.Status.INVALID_ORDER, problem);
             return;
         }
-        submission.start(user.getUid(), pickupDate, pickupTime, copies);
+        submission.start(user.getUid(), pickupDate, pickupTime, copies, useReward);
     }
 
     /**
@@ -220,11 +227,19 @@ public class OrderRepository {
                                                 @NonNull String pickupDate,
                                                 @NonNull String pickupTime,
                                                 @NonNull List<OrderItem> lines) {
-        double total = OrderValidator.toDollars(OrderValidator.totalCents(lines));
+        return buildOrderUpdate(orderId, uid, pickupTime, lines, false, 0);
+    }
+
+        long totalCents = OrderValidator.totalCents(lines);
+        if (useReward) {
+            long discountCents = OrderValidator.toCents(rewardDiscountFor(lines));
+            totalCents = Math.max(0, totalCents - discountCents);
+        }
+        double total = OrderValidator.toDollars(totalCents);
         // Points this order is worth, using the rewards feature's own rule. They are awarded
         // later, when staff complete the order, so pointsAwarded starts false.
         Order order = new Order(uid, STATUS_RECEIVED, pickupDate, pickupTime, total,
-                RewardsHelper.calculatePoints(total), false, false);
+                RewardsHelper.calculatePoints(total), useReward, false);
         order.orderID = orderId;
 
         Map<String, Object> update = new HashMap<>();
@@ -232,7 +247,22 @@ public class OrderRepository {
         for (OrderItem line : lines) {
             update.put(FirebaseNodes.ORDER_ITEMS + "/" + line.orderItemID, line);
         }
+        if (useReward) {
+            update.put(FirebaseNodes.POINTS_TRANSACTION + "/" + orderId + "_redeem",
+                    new PointsTransaction(uid, orderId, "redeem",
+                            -RewardsHelper.POINTS_FOR_FREE_DRINK));
+            update.put(FirebaseNodes.USERS + "/" + uid + "/pointsBalance",
+                    pointsBalance - RewardsHelper.POINTS_FOR_FREE_DRINK);
+        }
         return update;
+    }
+
+    private static double rewardDiscountFor(@NonNull List<OrderItem> lines) {
+        double mostExpensive = 0;
+        for (OrderItem line : lines) {
+            mostExpensive = Math.max(mostExpensive, line.itemTotal / line.quantity);
+        }
+        return RewardsHelper.rewardDiscount(mostExpensive);
     }
 
     /**
@@ -275,13 +305,17 @@ public class OrderRepository {
          * @param lines      lines that passed {@link OrderValidator#checkLines}
          */
         void start(@NonNull String uid, @NonNull String pickupDate, @NonNull String pickupTime,
-                   @NonNull List<OrderItem> lines) {
+                   @NonNull List<OrderItem> lines, boolean useReward) {
             mainHandler.postDelayed(timeout, timeoutMillis);
             readOnce(FirebaseAccess.userProfile(database, uid), profile -> {
                 ProfileLoadResult result = UserProfileParser.parse(uid, profile.getValue());
                 User user = result.getUser();
                 if (user == null || !user.isCustomer()) {
                     finish(OrderSubmitResult.Status.NOT_A_CUSTOMER, null);
+                    return;
+                }
+                if (useReward && user.pointsBalance < RewardsHelper.POINTS_FOR_FREE_DRINK) {
+                    finish(OrderSubmitResult.Status.NOT_ENOUGH_POINTS, null);
                     return;
                 }
                 readOnce(database.getReference(FirebaseNodes.ORDERS).child(orderId), existing -> {
@@ -298,7 +332,8 @@ public class OrderRepository {
                             finish(OrderSubmitResult.Status.INVALID_ORDER, problem);
                             return;
                         }
-                        write(uid, buildOrderUpdate(orderId, uid, pickupDate, pickupTime, lines));
+                        write(uid, buildOrderUpdate(orderId, uid, pickupDate, pickupTime, lines,
+                                useReward, user.pointsBalance));
                     });
                 });
             });

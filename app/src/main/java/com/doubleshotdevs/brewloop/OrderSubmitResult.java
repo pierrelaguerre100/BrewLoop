@@ -30,8 +30,12 @@ public final class OrderSubmitResult {
          * The order ID already belongs to another customer's order. Start a new checkout
          * attempt with a new ID.
          */
+        NOT_ENOUGH_POINTS,
+        /**
+         * A reward was requested but the customer has fewer than 50 points
+         */
         ID_CONFLICT,
-        /** Security rules refused a read or the write. Nothing was saved. */
+        /** Security rules refused a read or write. Nothing was saved. */
         PERMISSION_DENIED,
         /** The database reported an error. Nothing was saved; keep the cart and retry. */
         FAILED,

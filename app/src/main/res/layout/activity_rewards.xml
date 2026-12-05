@@ -33,6 +33,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
+        android:layout_marginHorizontal="24dp"
         android:max="50"
         android:progressTint="#54240C"/>
 
@@ -46,13 +47,14 @@
         android:textColor="#54240C"/>
 
     <TextView
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="24dp"
         android:text="Points history"
         android:textColor="#54240C"
         android:textSize="18sp"
-        android:textStyle="bold" />
+        android:textStyle="bold"
+        android:gravity="center"/>
 
     <ListView
         android:id="@+id/listViewHistory"

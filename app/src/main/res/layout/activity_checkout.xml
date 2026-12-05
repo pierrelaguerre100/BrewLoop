@@ -68,6 +68,15 @@
                 android:orientation="vertical"
                 android:padding="12dp"
                 android:background="@drawable/bg_menu_item">
+
+                <CheckBox
+                    android:id="@+id/useRewardCheckbox"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Use free drink reward (50 points)"
+                    android:textColor="@color/menu_accent"
+                    android:visibility="gone"/>
+
                 <TextView
                     android:id="@+id/cartSubtotal"
                     android:layout_width="match_parent"
@@ -75,6 +84,17 @@
                     android:text="Subtotal: $0.00"
                     android:textColor="@color/menu_text_secondary"
                     android:textSize="16sp" />
+
+                <TextView
+                    android:id="@+id/cartDiscount"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="Reward: -$0.00"
+                    android:textColor="@color/menu_accent"
+                    android:textSize="16sp"
+                    android:visibility="gone"/>
+
                 <TextView
                     android:id="@+id/cartTax"
                     android:layout_width="match_parent"
