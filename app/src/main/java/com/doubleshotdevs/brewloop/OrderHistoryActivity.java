@@ -57,13 +57,12 @@ public class OrderHistoryActivity extends AppCompatActivity {
         orderAdapter = new OrderAdapter(orders, itemsByOrder, itemNames);
         recyclerOrders.setAdapter(orderAdapter);
 
-        userID = getIntent().getStringExtra(EXTRA_USER_ID);
+        userID = Session.requireSignedInUid(this);
         if (userID == null) {
-            finish();
             return;
         }
 
-        database = FirebaseDatabase.getInstance();
+        database = FirebaseAccess.database();
         loadMenuNames();
     }
 
@@ -103,11 +102,29 @@ public class OrderHistoryActivity extends AppCompatActivity {
                                 orders.add(order);
                             }
                         }
-
                         Collections.sort(orders, new Comparator<Order>() {
                             @Override
-                            public int compare(Order a, Order b) {
-                                return b.orderID.compareTo(a.orderID);
+                            public int compare(Order first, Order second) {
+
+                                String firstDate = first.pickupDate == null
+                                        ? "0000-00-00" : first.pickupDate;
+
+                                String secondDate = second.pickupDate == null
+                                        ? "0000-00-00" : second.pickupDate;
+
+                                int dateComparison = secondDate.compareTo(firstDate);
+
+                                if (dateComparison != 0) {
+                                    return dateComparison;
+                                }
+
+                                String firstTime = first.pickupTime == null
+                                        ? "00:00" : first.pickupTime;
+
+                                String secondTime = second.pickupTime == null
+                                        ? "00:00" : second.pickupTime;
+
+                                return secondTime.compareTo(firstTime);
                             }
                         });
 
