@@ -59,7 +59,7 @@ public class RewardsActivity extends AppCompatActivity {
         listViewHistory.setEmptyView(findViewById(R.id.textViewEmptyHistory));
         findViewById(R.id.buttonBackRewards).setOnClickListener(v -> finish());
 
-        historyAdapter = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, historyLines);
+        historyAdapter = new ArrayAdapter<>(this, R.layout.item_points_history, historyLines);
         listViewHistory.setAdapter(historyAdapter);
 
         FirebaseDatabase database = FirebaseAccess.database();
