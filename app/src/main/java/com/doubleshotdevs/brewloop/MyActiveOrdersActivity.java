@@ -3,20 +3,21 @@ package com.doubleshotdevs.brewloop;
 import android.os.Bundle;
 import android.content.Context;
 import android.content.Intent;
-import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Collections;
 import androidx.appcompat.app.AppCompatActivity;
 
 
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
-import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.Query;
 import com.google.firebase.database.ValueEventListener;
 
@@ -31,6 +32,7 @@ public class MyActiveOrdersActivity extends AppCompatActivity {
     private String customerId;
     private Button backHomeButton;
 
+    /** Opens the active list. Identity is obtained from Firebase Auth, not the argument. */
     public static void open(Context context, String userID) {
         Intent intent = new Intent(context, MyActiveOrdersActivity.class);
         intent.putExtra("customerID", userID);
@@ -79,28 +81,39 @@ public class MyActiveOrdersActivity extends AppCompatActivity {
     protected void onStart() {
         super.onStart();
         if (myOrdersQuery == null) return;
-
+        if (FirebaseAccess.auth().getCurrentUser() == null ||
+                !customerId.equals(FirebaseAccess.auth().getCurrentUser().getUid())) {
+            finish();
+            return;
+        }
+        listContainer.removeAllViews();
+        messageText.setText("Loading active orders...");
         myOrdersListener = new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
+                if (myOrdersListener != this) return;
                 listContainer.removeAllViews();
-                int active = 0;
+                List<Order> active = new ArrayList<>();
                 for (DataSnapshot child : snapshot.getChildren()) {
-                    String status = child.child("status").getValue(String.class);
-                    String orderId = child.getKey();
-                    if (orderId == null || !OrderStatus.isActive(status)) continue;
-                    active++;
-                    addOrderButton(orderId, status,
-                            child.child("pickupDate").getValue(String.class),
-                            child.child("pickupTime").getValue(String.class));
+                    Order order = child.getValue(Order.class);
+                    if (order == null || child.getKey() == null ||
+                            !customerId.equals(order.userID) || !OrderStatus.isActive(order.status)) continue;
+                    order.orderID = child.getKey();
+                    active.add(order);
                 }
-                messageText.setText(active == 0
+                Collections.sort(active, new StaffPickupOrder());
+                for (Order order : active) {
+                    addOrderButton(order.orderID, order.status, order.pickupDate, order.pickupTime);
+                }
+                messageText.setText(active.isEmpty()
                         ? "You have no active orders. Past orders are in Order History."
                         : "Tap an order to see its live progress.");
             }
 
             @Override
             public void onCancelled(@NonNull DatabaseError error) {
+                if (myOrdersListener != this) return;
+                listContainer.removeAllViews();
                 messageText.setText("Unable to load orders: " + error.getMessage());
             }
         };
