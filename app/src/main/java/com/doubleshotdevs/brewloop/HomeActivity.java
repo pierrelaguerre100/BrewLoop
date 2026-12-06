@@ -5,6 +5,9 @@ import android.os.Bundle;
 import android.widget.Toast;
 import android.widget.TextView;
 import android.widget.ProgressBar;
+import android.widget.Button;
+import android.widget.ImageView;
+
 import androidx.annotation.NonNull;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
@@ -20,6 +23,22 @@ public class HomeActivity extends AppCompatActivity {
     private ProgressBar homePointsProgress;
     private DatabaseReference profileReference;
     private ValueEventListener profileListener;
+    // Featured drink views
+    private ImageView homeCappuccinoImage;
+    private ImageView homeGreenTeaImage;
+    private ImageView homeChocolateImage;
+
+    private TextView homeCappuccinoName;
+    private TextView homeGreenTeaName;
+    private TextView homeChocolateName;
+
+    private TextView homeCappuccinoPrice;
+    private TextView homeGreenTeaPrice;
+    private TextView homeChocolatePrice;
+
+    private Button homeAddCappuccino;
+    private Button homeAddGreenTea;
+    private Button homeAddChocolate;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -30,6 +49,23 @@ public class HomeActivity extends AppCompatActivity {
         }
         Session.claimCartFor(customerId);
         setContentView(R.layout.activity_home);
+        // Featured drink views
+        homeCappuccinoImage = findViewById(R.id.homeCappuccinoImage);
+        homeGreenTeaImage = findViewById(R.id.homeGreenTeaImage);
+        homeChocolateImage = findViewById(R.id.homeChocolateImage);
+
+        homeCappuccinoName = findViewById(R.id.homeCappuccinoName);
+        homeGreenTeaName = findViewById(R.id.homeGreenTeaName);
+        homeChocolateName = findViewById(R.id.homeChocolateName);
+
+        homeCappuccinoPrice = findViewById(R.id.homeCappuccinoPrice);
+        homeGreenTeaPrice = findViewById(R.id.homeGreenTeaPrice);
+        homeChocolatePrice = findViewById(R.id.homeChocolatePrice);
+
+        homeAddCappuccino = findViewById(R.id.homeAddCappuccino);
+        homeAddGreenTea = findViewById(R.id.homeAddGreenTea);
+        homeAddChocolate = findViewById(R.id.homeAddChocolate);
+        loadFeaturedDrinks();
 
         homeGreeting = findViewById(R.id.homeGreeting);
         homePointsText = findViewById(R.id.homePointsText);
@@ -58,6 +94,101 @@ public class HomeActivity extends AppCompatActivity {
                 addFeatured("Green Tea", 3.50));
         findViewById(R.id.homeAddChocolate).setOnClickListener(v ->
                 addFeatured("Hot Chocolate", 4.80));
+    }
+    private void loadFeaturedDrinks() {
+        DatabaseReference menuReference =
+                FirebaseAccess.node(FirebaseNodes.MENU_ITEMS);
+
+        menuReference.addValueEventListener(new ValueEventListener() {
+
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+
+                updateFeaturedCard(snapshot, "Cappuccino",
+                        homeCappuccinoImage, homeCappuccinoName,
+                        homeCappuccinoPrice, homeAddCappuccino);
+
+                updateFeaturedCard(snapshot, "Green Tea",
+                        homeGreenTeaImage, homeGreenTeaName,
+                        homeGreenTeaPrice, homeAddGreenTea);
+
+                updateFeaturedCard(snapshot, "Hot Chocolate",
+                        homeChocolateImage, homeChocolateName,
+                        homeChocolatePrice, homeAddChocolate);
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+                Toast.makeText(HomeActivity.this,
+                        "Unable to load featured drinks",
+                        Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+    private void updateFeaturedCard(
+            DataSnapshot snapshot,
+            String productName,
+            ImageView imageView,
+            TextView nameView,
+            TextView priceView,
+            Button addButton) {
+
+        for (DataSnapshot child : snapshot.getChildren()) {
+
+            MenuProduct item = child.getValue(MenuProduct.class);
+
+            if (item == null || item.getName() == null) {
+                continue;
+            }
+
+            if (item.getName().equalsIgnoreCase(productName)) {
+
+                nameView.setText(item.getName());
+
+                priceView.setText(String.format(
+                        java.util.Locale.US,
+                        "$%.2f",
+                        item.getBasePrice()
+                ));
+
+                addButton.setEnabled(item.isAvailable());
+
+                addButton.setText(
+                        item.isAvailable() ? "Add +" : "Sold Out"
+                );
+
+                int imageResource = getFeaturedImageResource(
+                        item.getImageName()
+                );
+
+                imageView.setImageResource(imageResource);
+
+                return;
+            }
+        }
+
+        // Product was not found in Firebase.
+        nameView.setText(productName);
+        priceView.setText("Unavailable");
+        addButton.setEnabled(false);
+        addButton.setText("Unavailable");
+    }
+    private int getFeaturedImageResource(String imageName) {
+        if ("cappuccino".equalsIgnoreCase(imageName)) {
+            return R.drawable.cappuccino;
+        } else if ("green_tea".equalsIgnoreCase(imageName)) {
+            return R.drawable.green_tea;
+        } else if ("iced_coffee".equalsIgnoreCase(imageName)) {
+            return R.drawable.iced_coffee;
+        } else if ("hot_tea".equalsIgnoreCase(imageName)) {
+            return R.drawable.hot_tea;
+        } else if ("croissant".equalsIgnoreCase(imageName)) {
+            return R.drawable.croissant;
+        } else if ("blueberry_muffin".equalsIgnoreCase(imageName)) {
+            return R.drawable.blueberry_muffin;
+        }
+
+        return R.drawable.cappuccino;
     }
 
     private void openMenu() {

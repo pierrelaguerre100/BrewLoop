@@ -9,6 +9,8 @@ import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.Toast;
+import android.widget.ArrayAdapter;
+import android.widget.Spinner;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
@@ -39,6 +41,7 @@ public class ManagerMenuActivity extends AppCompatActivity {
     private ValueEventListener menuListener;
 
     private Button btnAddProduct;
+    private Button btnManagerSignOut;
 
     /** The manager access check in progress, cancelled if the screen closes first. */
     private UserRepository.PendingLoad accessCheck;
@@ -50,6 +53,10 @@ public class ManagerMenuActivity extends AppCompatActivity {
 
         managerMenuList = findViewById(R.id.managerMenuList);
         btnAddProduct = findViewById(R.id.btnAddProduct);
+        btnManagerSignOut = findViewById(R.id.btnManagerSignOut);
+
+        btnManagerSignOut.setOnClickListener(v ->
+                Session.signOut(this));
 
         managerMenuList.setLayoutManager(
                 new LinearLayoutManager(this));
@@ -64,7 +71,7 @@ public class ManagerMenuActivity extends AppCompatActivity {
 
                     @Override
                     public void onDelete(MenuProduct item) {
-                        confirmDelete(item);
+                        toggleProductAvailability(item);
                     }
                 });
 
@@ -147,6 +154,37 @@ public class ManagerMenuActivity extends AppCompatActivity {
                 android.view.Gravity.TOP);
 
         EditText priceInput = createInput("Price");
+        Spinner imageSpinner = new Spinner(this);
+
+        String[] imageNames = {
+                "Cappuccino",
+                "Green Tea",
+                "Iced Coffee",
+                "Hot Tea",
+                "Croissant",
+                "Blueberry Muffin"
+        };
+
+        String[] imageValues = {
+                "cappuccino",
+                "green_tea",
+                "iced_coffee",
+                "hot_tea",
+                "croissant",
+                "blueberry_muffin"
+        };
+
+        ArrayAdapter<String> imageAdapter = new ArrayAdapter<>(
+                this,
+                android.R.layout.simple_spinner_item,
+                imageNames
+        );
+
+        imageAdapter.setDropDownViewResource(
+                android.R.layout.simple_spinner_dropdown_item
+        );
+
+        imageSpinner.setAdapter(imageAdapter);
 
         priceInput.setInputType(
                 InputType.TYPE_CLASS_NUMBER |
@@ -167,6 +205,7 @@ public class ManagerMenuActivity extends AppCompatActivity {
         layout.addView(categoryInput);
         layout.addView(descriptionInput);
         layout.addView(priceInput);
+        layout.addView(imageSpinner);
         layout.addView(availableCheck);
         layout.addView(customizableCheck);
 
@@ -185,6 +224,16 @@ public class ManagerMenuActivity extends AppCompatActivity {
 
             customizableCheck.setChecked(
                     existingItem.isCustomizable());
+            String currentImage = existingItem.getImageName();
+
+            if (currentImage != null) {
+                for (int i = 0; i < imageValues.length; i++) {
+                    if (imageValues[i].equals(currentImage)) {
+                        imageSpinner.setSelection(i);
+                        break;
+                    }
+                }
+            }
 
         } else {
 
@@ -260,10 +309,27 @@ public class ManagerMenuActivity extends AppCompatActivity {
                                 availableCheck.isChecked(),
                                 customizableCheck.isChecked()
                         );
+                        String selectedImage = imageValues[
+                                imageSpinner.getSelectedItemPosition()
+                                ];
+
+                        item.setImageName(selectedImage);
 
                         if (isEditing) {
 
                             item.setItemId(existingItem.getItemId());
+
+                            // Preserve existing customization options.
+                            item.setCustomizationOptions(
+                                    existingItem.getCustomizationOptions()
+                            );
+                            // Preserve existing customization prices.
+                            item.setCustomizationPrices(
+                                    existingItem.getCustomizationPrices()
+                            );
+
+                            // Preserve any existing remote image URL.
+                            item.setImageUrl(existingItem.getImageUrl());
 
                             updateProduct(item);
 
@@ -345,44 +411,50 @@ public class ManagerMenuActivity extends AppCompatActivity {
                         ).show()
                 );
     }
+    private void toggleProductAvailability(MenuProduct item) {
 
-    private void confirmDelete(MenuProduct item) {
+        boolean makeAvailable = !item.isAvailable();
+
+        String action = makeAvailable
+                ? "mark " + item.getName() + " as available?"
+                : "mark " + item.getName() + " as sold out?";
 
         new AlertDialog.Builder(this)
-                .setTitle("Delete Product")
-                .setMessage(
-                        "Are you sure you want to delete " +
-                                item.getName() + "?"
-                )
+                .setTitle(makeAvailable
+                        ? "Mark Product Available"
+                        : "Mark Product Sold Out")
+                .setMessage("Are you sure you want to " + action)
                 .setNegativeButton("Cancel", null)
-                .setPositiveButton("Delete", (dialog, which) -> {
+                .setPositiveButton("Confirm", (dialog, which) -> {
 
                     if (item.getItemId() == null) {
                         return;
                     }
 
                     menuRef.child(item.getItemId())
-                            .removeValue()
+                            .child("isAvailable")
+                            .setValue(makeAvailable)
                             .addOnSuccessListener(unused ->
-
                                     Toast.makeText(
                                             this,
-                                            "Product deleted",
+                                            makeAvailable
+                                                    ? "Product marked as available"
+                                                    : "Product marked as sold out",
                                             Toast.LENGTH_SHORT
                                     ).show()
                             )
                             .addOnFailureListener(e ->
-
                                     Toast.makeText(
                                             this,
-                                            "Could not delete product: " +
-                                                    e.getMessage(),
+                                            "Could not update product: "
+                                                    + e.getMessage(),
                                             Toast.LENGTH_LONG
                                     ).show()
                             );
                 })
                 .show();
     }
+
 
     @Override
     protected void onDestroy() {

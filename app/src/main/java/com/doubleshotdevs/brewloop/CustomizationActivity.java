@@ -12,6 +12,12 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.annotation.NonNull;
+
+import com.google.firebase.database.DataSnapshot;
+import com.google.firebase.database.DatabaseError;
+import com.google.firebase.database.DatabaseReference;
+import com.google.firebase.database.ValueEventListener;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -29,6 +35,10 @@ public class CustomizationActivity extends AppCompatActivity {
 
     private double basePrice;
     private int extraShots;
+    private double mediumSizePrice = 0.50;
+    private double largeSizePrice = 1.00;
+    private double milkPrice = 0.60;
+    private double extraShotPrice = 0.75;
     private TextView priceView;
     private TextView shotCountView;
     private RadioGroup sizeOptions;
@@ -67,11 +77,7 @@ public class CustomizationActivity extends AppCompatActivity {
         findViewById(R.id.milkSection).setVisibility(hasOption("milk") ? View.VISIBLE : View.GONE);
         findViewById(R.id.shotsSection).setVisibility(hasOption("shots") ? View.VISIBLE : View.GONE);
 
-        ArrayAdapter<String> milkAdapter = new ArrayAdapter<>(this,
-                android.R.layout.simple_spinner_item,
-                new String[]{"Whole milk", "Oat milk · +$0.60", "Almond milk · +$0.60", "Soy milk · +$0.60", "No milk"});
-        milkAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        milkOptions.setAdapter(milkAdapter);
+        updateMilkSpinnerLabels();
 
         sizeOptions.setOnCheckedChangeListener((group, checkedId) -> updatePrice());
         milkOptions.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
@@ -117,17 +123,112 @@ public class CustomizationActivity extends AppCompatActivity {
         findViewById(R.id.customizationBackButton).setOnClickListener(v -> finish());
         updateShotCount();
         updatePrice();
+        loadCustomizationPrices();
     }
+    private void updateMilkSpinnerLabels() {
+        ArrayAdapter<String> milkAdapter = new ArrayAdapter<>(
+                this,
+                android.R.layout.simple_spinner_item,
+                new String[]{
+                        "Whole milk",
+                        String.format(Locale.US, "Oat milk · +$%.2f", milkPrice),
+                        String.format(Locale.US, "Almond milk · +$%.2f", milkPrice),
+                        String.format(Locale.US, "Soy milk · +$%.2f", milkPrice),
+                        "No milk"
+                }
+        );
 
+        milkAdapter.setDropDownViewResource(
+                android.R.layout.simple_spinner_dropdown_item
+        );
+
+        milkOptions.setAdapter(milkAdapter);
+    }
+    private void loadCustomizationPrices() {
+
+        if (itemId == null || itemId.isEmpty()) {
+            return;
+        }
+
+        DatabaseReference menuRef =
+                FirebaseAccess.node(FirebaseNodes.MENU_ITEMS);
+
+        menuRef.child(itemId)
+                .child("customizationPrices")
+                .addListenerForSingleValueEvent(new ValueEventListener() {
+
+                    @Override
+                    public void onDataChange(@NonNull DataSnapshot snapshot) {
+
+                        Double medium = snapshot.child("medium")
+                                .getValue(Double.class);
+
+                        Double large = snapshot.child("large")
+                                .getValue(Double.class);
+
+                        Double milk = snapshot.child("milk")
+                                .getValue(Double.class);
+
+                        Double extraShot = snapshot.child("extraShot")
+                                .getValue(Double.class);
+
+                        if (medium != null) mediumSizePrice = medium;
+                        if (large != null) largeSizePrice = large;
+                        if (milk != null) milkPrice = milk;
+                        if (extraShot != null) extraShotPrice = extraShot;
+
+
+                        Toast.makeText(
+                                CustomizationActivity.this,
+                                "Loaded prices: " + snapshot.getValue(),
+                                Toast.LENGTH_LONG
+                        ).show();
+                        updateMilkSpinnerLabels();
+                        updatePrice();
+                    }
+
+                    @Override
+                    public void onCancelled(@NonNull DatabaseError error) {
+                        Toast.makeText(
+                                CustomizationActivity.this,
+                                "Could not load customization prices",
+                                Toast.LENGTH_SHORT
+                        ).show();
+                    }
+                });
+    }
     private boolean hasOption(String option) { return options != null && options.contains(option); }
 
     private void updateShotCount() { shotCountView.setText(String.valueOf(extraShots)); }
 
     private double getItemPrice() {
-        double sizeExtra = hasOption("size") && sizeOptions.getCheckedRadioButtonId() == R.id.sizeLarge ? 1.00
-                : hasOption("size") && sizeOptions.getCheckedRadioButtonId() == R.id.sizeMedium ? 0.50 : 0.0;
-        double milkExtra = hasOption("milk") && milkOptions.getSelectedItemPosition() > 0 && milkOptions.getSelectedItemPosition() < 4 ? 0.60 : 0.0;
-        return basePrice + sizeExtra + milkExtra + (hasOption("shots") ? extraShots * 0.75 : 0.0);
+        double sizeExtra = 0.0;
+
+        if (hasOption("size")) {
+            int selectedSize = sizeOptions.getCheckedRadioButtonId();
+
+            if (selectedSize == R.id.sizeLarge) {
+                sizeExtra = largeSizePrice;
+            } else if (selectedSize == R.id.sizeMedium) {
+                sizeExtra = mediumSizePrice;
+            }
+        }
+
+        double milkExtra = 0.0;
+
+        if (hasOption("milk")) {
+            int selectedMilk = milkOptions.getSelectedItemPosition();
+
+            if (selectedMilk >= 1 && selectedMilk <= 3) {
+                milkExtra = milkPrice;
+            }
+        }
+
+        double shotExtra = hasOption("shots")
+                ? extraShots * extraShotPrice
+                : 0.0;
+
+        return basePrice + sizeExtra + milkExtra + shotExtra;
     }
 
     private void updatePrice() {
