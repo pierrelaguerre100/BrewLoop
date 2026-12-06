@@ -133,7 +133,7 @@ public class OrderTrackingActivity extends AppCompatActivity {
             public void onDataChange(@NonNull DataSnapshot snapshot) {
                 if (orderListener != this) return;
                 if (!snapshot.exists()) {
-                    messageText.setText("Order not found. Check the order ID.");
+                    clearOrder("Order not found. Check the order ID.");
                     return;
                 }
 
@@ -193,11 +193,9 @@ public class OrderTrackingActivity extends AppCompatActivity {
         updateStep(stepReady, 2 <= current, "3. Ready for Pickup");
         updateStep(stepCompleted, 3 <= current, "4. Completed");
 
-        // Show Back to Home only when the order is ready.
+        // Display a status-specific message to the customer
         if (OrderStatus.READY.equals(status)) {
-
             messageText.setText("Your order is Ready for Pickup! Please show this screen to one of our staff member to pick up your order!");
-
         } else if (OrderStatus.COMPLETED.equals(status)) {
             messageText.setText("Order completed. Thank you for ordering from BrewLoop!");
         } else if (current < 0) {

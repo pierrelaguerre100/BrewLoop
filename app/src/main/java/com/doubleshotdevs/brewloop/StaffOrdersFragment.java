@@ -21,7 +21,6 @@ import com.google.firebase.database.ValueEventListener;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -79,15 +78,6 @@ public class StaffOrdersFragment extends Fragment {
         ordersRef = database.getReference("Orders");
         itemsRef = database.getReference("OrderItems");
         menuRef = database.getReference("MenuItems");
-
-        loadOrders();
-        loadOrderItems();
-        loadMenuNames();
-        RewardsHelper.awardPendingPoints((awarded, message) -> {
-            if (!awarded && isAdded()) {
-                showError(message);
-            }
-        });
     }
 
     /** Rechecks the authenticated role before attaching live order listeners. */
@@ -126,6 +116,11 @@ public class StaffOrdersFragment extends Fragment {
                     loadOrders();
                     loadOrderItems();
                     loadMenuNames();
+                    RewardsHelper.awardPendingPoints((awarded, message) -> {
+                        if (!awarded && isAdded() && authorized && adapter != null) {
+                            showError(message);
+                        }
+                    });
                 }
             }
 
