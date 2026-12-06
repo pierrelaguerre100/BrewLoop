@@ -62,6 +62,26 @@ public class MenuAdapter extends RecyclerView.Adapter<MenuAdapter.Holder> {
             imageResource = R.drawable.croissant;
         } else if ("blueberry_muffin".equals(imageName)) {
             imageResource = R.drawable.blueberry_muffin;
+        } else if ("mocha".equals(imageName)) {
+            imageResource = R.drawable.mocha;
+        } else if ("white_mocha".equals(imageName)) {
+            imageResource = R.drawable.white_mocha;
+        } else if ("breve".equals(imageName)) {
+            imageResource = R.drawable.breve;
+        } else if ("caramel_macchiato".equals(imageName)) {
+            imageResource = R.drawable.caramel_macchiato;
+        } else if ("matcha".equals(imageName)) {
+            imageResource = R.drawable.matcha;
+        } else if ("coffee_cake".equals(imageName)) {
+            imageResource = R.drawable.coffee_cake;
+        } else if ("danish".equals(imageName)) {
+            imageResource = R.drawable.danish;
+        } else if ("blueberry_scone".equals(imageName)) {
+            imageResource = R.drawable.blueberry_scone;
+        } else if ("blueberry_cake_pop".equals(imageName)) {
+            imageResource = R.drawable.blueberry_cake_pop;
+        } else if ("hawaiian_bagel".equals(imageName)) {
+            imageResource = R.drawable.hawaiian_bagel;
         }
 
         holder.image.setImageResource(imageResource);

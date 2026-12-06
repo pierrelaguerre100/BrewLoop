@@ -162,7 +162,17 @@ public class ManagerMenuActivity extends AppCompatActivity {
                 "Iced Coffee",
                 "Hot Tea",
                 "Croissant",
-                "Blueberry Muffin"
+                "Blueberry Muffin",
+                "Mocha",
+                "White Mocha",
+                "Breve",
+                "Caramel Macchiato",
+                "Matcha",
+                "Coffee Cake",
+                "Danish",
+                "Blueberry Scone",
+                "Blueberry Cake Pop",
+                "Hawaiian Bagel"
         };
 
         String[] imageValues = {
@@ -171,7 +181,17 @@ public class ManagerMenuActivity extends AppCompatActivity {
                 "iced_coffee",
                 "hot_tea",
                 "croissant",
-                "blueberry_muffin"
+                "blueberry_muffin",
+                "mocha",
+                "white_mocha",
+                "breve",
+                "caramel_macchiato",
+                "matcha",
+                "coffee_cake",
+                "danish",
+                "blueberry_scone",
+                "blueberry_cake_pop",
+                "hawaiian_bagel"
         };
 
         ArrayAdapter<String> imageAdapter = new ArrayAdapter<>(
