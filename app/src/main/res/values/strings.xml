@@ -78,5 +78,7 @@
     <string name="staff_login">Staff Login</string>
     <string name="upload_to_firebase">Upload to Firebase</string>
     <string name="welcome_to_brewloop">Welcome to BrewLoop!</string>
+    <string name="your_past_orders_newest_first">Your past orders, newest first.</string>
+    <string name="brewloop_customer">BREWLOOP / CUSTOMER</string>
 </resources>
 
