@@ -6,7 +6,6 @@ import android.graphics.Color;
 import android.os.Bundle;
 import android.widget.TextView;
 import android.widget.Toast;
-import android.view.View;
 import android.widget.Button;
 
 import androidx.annotation.NonNull;
@@ -15,7 +14,6 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
-import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ValueEventListener;
 
 import java.util.Locale;
@@ -48,6 +46,7 @@ public class OrderTrackingActivity extends AppCompatActivity {
      *
      * @param context the Activity opening the tracking screen
      * @param orderId Firebase key of the customer's order
+     * @param customerId retained for compatibility; Firebase Auth determines identity
      */
     public static void open(Context context, String orderId, String customerId) {
         Intent intent = new Intent(context, OrderTrackingActivity.class);
@@ -83,12 +82,12 @@ public class OrderTrackingActivity extends AppCompatActivity {
 
             Intent intent = new Intent(OrderTrackingActivity.this, MyActiveOrdersActivity.class);
 
+            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
             startActivity(intent);
             finish();
         });
 
-        // The integrated customer app must supply the current customer ID.
-        // This demo Intent extra does not securely authenticate the customer.
+        // Always use the authenticated UID, not a caller-supplied ID.
         customerId = Session.requireSignedInUid(this);
 
         if (customerId == null || customerId.trim().isEmpty()) {
@@ -122,22 +121,26 @@ public class OrderTrackingActivity extends AppCompatActivity {
     protected void onStart() {
         super.onStart();
         if (orderRef == null) return;
+        if (FirebaseAccess.auth().getCurrentUser() == null ||
+                !customerId.equals(FirebaseAccess.auth().getCurrentUser().getUid())) {
+            finish();
+            return;
+        }
+        clearOrder("Loading order information...");
 
         orderListener = new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
+                if (orderListener != this) return;
                 if (!snapshot.exists()) {
-                    messageText.setText("Order not found. Check the order ID.");
+                    clearOrder("Order not found. Check the order ID.");
                     return;
                 }
 
                 // Display only this customer's order
                 String ownerId = snapshot.child("userID").getValue(String.class);
                 if (!customerId.equals(ownerId)) {
-                    messageText.setText("This order is not available to your account.");
-                    pickupText.setText("—");
-                    totalText.setText("—");
-                    statusText.setText("Unavailable");
+                    clearOrder("This order is not available to your account.");
                     return;
                 }
 
@@ -156,7 +159,8 @@ public class OrderTrackingActivity extends AppCompatActivity {
 
             @Override
             public void onCancelled(@NonNull DatabaseError error) {
-                messageText.setText("Unable to load order: " + error.getMessage());
+                if (orderListener != this) return;
+                clearOrder("Unable to load order: " + error.getMessage());
             }
         };
         orderRef.addValueEventListener(orderListener);
@@ -189,15 +193,23 @@ public class OrderTrackingActivity extends AppCompatActivity {
         updateStep(stepReady, 2 <= current, "3. Ready for Pickup");
         updateStep(stepCompleted, 3 <= current, "4. Completed");
 
-        // Show Back to Home only when the order is completed.
+        // Display a status-specific message to the customer
         if (OrderStatus.READY.equals(status)) {
-
-            messageText.setText("Your order is Ready for Pickup! Thank you for ordering from BrewLoop. Please show this screen to one of our staff member to pick up your order!");
-
-        } else {
-
-            backMyActiveOrders.setVisibility(View.VISIBLE);
+            messageText.setText("Your order is Ready for Pickup! Please show this screen to one of our staff member to pick up your order!");
+        } else if (OrderStatus.COMPLETED.equals(status)) {
+            messageText.setText("Order completed. Thank you for ordering from BrewLoop!");
+        } else if (current < 0) {
+            messageText.setText("Order status is unavailable.");
         }
+    }
+
+    /** Clears stale order details and progress when loading or access fails. */
+    private void clearOrder(String message) {
+        pickupText.setText("—");
+        totalText.setText("—");
+        statusText.setText("Unavailable");
+        updateProgress(null);
+        messageText.setText(message);
     }
 
     /**
@@ -209,7 +221,7 @@ public class OrderTrackingActivity extends AppCompatActivity {
      */
     private void updateStep(TextView view, boolean done, String label) {
 
-        if (done == true) {
+        if (done) {
 
             // Display a check mark for a completed step.
             view.setText("✓  " + label);

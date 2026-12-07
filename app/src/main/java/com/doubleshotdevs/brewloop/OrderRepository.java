@@ -236,14 +236,28 @@ public class OrderRepository {
                                                 @NonNull String pickupDate,
                                                 @NonNull String pickupTime,
                                                 @NonNull List<OrderItem> lines,
+                                                boolean useReward, int pointsBalance) {
+        return buildOrderUpdate(orderId, uid, pickupDate, pickupTime, lines, useReward, pointsBalance, 0.0);
+    }
+
+    @NonNull
+    static Map<String, Object> buildOrderUpdate(@NonNull String orderId,
+                                                @NonNull String uid,
+                                                @NonNull String pickupDate,
+                                                @NonNull String pickupTime,
+                                                @NonNull List<OrderItem> lines,
                                                 boolean useReward,
-                                                int pointsBalance) {
+                                                int pointsBalance,
+                                                double taxRate) {
         long totalCents = OrderValidator.totalCents(lines);
         if (useReward) {
             long discountCents = OrderValidator.toCents(rewardDiscountFor(lines));
             totalCents = Math.max(0, totalCents - discountCents);
         }
+        // The saved total includes tax. Points are worked out from this total.
+        totalCents += Math.round(totalCents * taxRate);
         double total = OrderValidator.toDollars(totalCents);
+
         // Points this order is worth, using the rewards feature's own rule. They are awarded
         // later, when staff complete the order, so pointsAwarded starts false.
         Order order = new Order(uid, STATUS_RECEIVED, pickupDate, pickupTime, total,
@@ -346,8 +360,16 @@ public class OrderRepository {
                             finish(OrderSubmitResult.Status.INVALID_ORDER, problem);
                             return;
                         }
-                        write(uid, buildOrderUpdate(orderId, uid, pickupDate, pickupTime, lines,
-                                useReward, user.pointsBalance));
+                        readOnce(database.getReference(FirebaseNodes.SETTINGS).child("taxRate"),
+                                rate -> {
+                                    Double taxRate = rate.getValue(Double.class);
+                                    if (taxRate == null || taxRate < 0 || taxRate > 1) {
+                                        finish(OrderSubmitResult.Status.FAILED, null);
+                                        return;
+                                    }
+                                    write(uid, buildOrderUpdate(orderId, uid, pickupDate, pickupTime, lines,
+                                            useReward, user.pointsBalance, taxRate));
+                                });
                     });
                 });
             });

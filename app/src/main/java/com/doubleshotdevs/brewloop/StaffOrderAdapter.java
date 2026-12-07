@@ -18,6 +18,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.HashSet;
 
 /**
  * Connects the orders in memory to RecyclerView cards on the staff dashboard.
@@ -26,6 +28,7 @@ public class StaffOrderAdapter extends RecyclerView.Adapter<StaffOrderAdapter.Or
 
     /** Lets the Fragment decide what should happen when staff tap the action button. */
     public interface OnStatusActionListener {
+        /** Requests a one-step status change for the selected order. */
         void onAdvanceStatus(Order order);
     }
 
@@ -36,6 +39,10 @@ public class StaffOrderAdapter extends RecyclerView.Adapter<StaffOrderAdapter.Or
 
     private final OnStatusActionListener listener;
 
+    private final Set<String> pendingOrders = new HashSet<>();
+    private boolean actionsEnabled;
+
+    /** Creates an adapter with a callback for status changes. */
     public StaffOrderAdapter(OnStatusActionListener listener) {
 
         this.listener = listener;
@@ -55,6 +62,14 @@ public class StaffOrderAdapter extends RecyclerView.Adapter<StaffOrderAdapter.Or
         itemsByOrder.putAll(newItems);
         itemNames.clear();
         itemNames.putAll(newItemNames);
+        notifyDataSetChanged();
+    }
+
+    /** Updates button availability while data loads or a write is pending. */
+    public void setActionState(boolean enabled, Set<String> pending) {
+        actionsEnabled = enabled;
+        pendingOrders.clear();
+        pendingOrders.addAll(pending);
         notifyDataSetChanged();
     }
 
@@ -88,10 +103,13 @@ public class StaffOrderAdapter extends RecyclerView.Adapter<StaffOrderAdapter.Or
         holder.status.setBackgroundTintList(ColorStateList.valueOf(color));
 
         String next = OrderStatus.next(order.status);
-        holder.advance.setText(OrderStatus.nextAction(order.status));
-        holder.advance.setEnabled(next != null);
+        boolean pending = pendingOrders.contains(order.orderID);
+        boolean enabled = actionsEnabled && !pending && next != null
+                && !itemsByOrder.getOrDefault(order.orderID, Collections.emptyList()).isEmpty();
+        holder.advance.setText(pending ? "Updating..." : OrderStatus.nextAction(order.status));
+        holder.advance.setEnabled(enabled);
         holder.advance.setOnClickListener(v -> {
-            if (listener != null && OrderStatus.next(order.status) != null) {
+            if (listener != null && enabled) {
                 listener.onAdvanceStatus(order);
             }
         });
@@ -138,6 +156,7 @@ public class StaffOrderAdapter extends RecyclerView.Adapter<StaffOrderAdapter.Or
         final TextView orderId, customerId, pickup, total, status, items;
         final Button advance;
 
+        /** Finds the views belonging to this order card. */
         OrderViewHolder(@NonNull View itemView) {
             super(itemView);
             orderId = itemView.findViewById(R.id.textStaffOrderId);

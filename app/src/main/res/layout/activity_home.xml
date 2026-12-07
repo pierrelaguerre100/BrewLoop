@@ -253,12 +253,14 @@
                         android:orientation="vertical"
                         android:padding="8dp">
                         <ImageView
+                            android:id="@+id/homeCappuccinoImage"
                             android:layout_width="match_parent"
                             android:layout_height="110dp"
                             android:scaleType="centerCrop"
                             android:src="@drawable/pdf_artwork_2" />
 
                         <TextView
+                            android:id="@+id/homeCappuccinoName"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Cappuccino"
@@ -267,6 +269,7 @@
                             android:textStyle="bold" />
 
                         <TextView
+                            android:id="@+id/homeCappuccinoPrice"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="$4.60"
@@ -291,9 +294,9 @@
                         android:gravity="center_horizontal"
                         android:orientation="vertical"
                         android:padding="8dp">
-                        <ImageView android:layout_width="match_parent" android:layout_height="110dp" android:scaleType="centerCrop" android:src="@drawable/pdf_artwork_4" />
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Green Tea" android:textColor="@color/menu_text_primary" android:textSize="15sp" android:textStyle="bold" />
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="$3.50" android:textColor="@color/menu_accent" />
+                        <ImageView android:id="@+id/homeGreenTeaImage" android:layout_width="match_parent" android:layout_height="110dp" android:scaleType="centerCrop" android:src="@drawable/pdf_artwork_4" />
+                        <TextView android:id="@+id/homeGreenTeaName" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Green Tea" android:textColor="@color/menu_text_primary" android:textSize="15sp" android:textStyle="bold" />
+                        <TextView android:id="@+id/homeGreenTeaPrice" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="$3.50" android:textColor="@color/menu_accent" />
                         <Button android:id="@+id/homeAddGreenTea" android:layout_width="wrap_content" android:layout_height="36dp" android:backgroundTint="@color/menu_surface_highlight" android:text="Add +" android:textAllCaps="false" android:textColor="@color/menu_text_primary" />
                     </LinearLayout>
 
@@ -304,9 +307,9 @@
                         android:gravity="center_horizontal"
                         android:orientation="vertical"
                         android:padding="8dp">
-                        <ImageView android:layout_width="match_parent" android:layout_height="110dp" android:scaleType="centerCrop" android:src="@drawable/pdf_artwork_3" />
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Hot Chocolate" android:textColor="@color/menu_text_primary" android:textSize="15sp" android:textStyle="bold" />
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="$4.80" android:textColor="@color/menu_accent" />
+                        <ImageView android:id="@+id/homeChocolateImage" android:layout_width="match_parent" android:layout_height="110dp" android:scaleType="centerCrop" android:src="@drawable/pdf_artwork_3" />
+                        <TextView android:id="@+id/homeChocolateName" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Hot Chocolate" android:textColor="@color/menu_text_primary" android:textSize="15sp" android:textStyle="bold" />
+                        <TextView android:id="@+id/homeChocolatePrice" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="$4.80" android:textColor="@color/menu_accent" />
                         <Button android:id="@+id/homeAddChocolate" android:layout_width="wrap_content" android:layout_height="36dp" android:backgroundTint="@color/menu_surface_highlight" android:text="Add +" android:textAllCaps="false" android:textColor="@color/menu_text_primary" />
                     </LinearLayout>
                 </LinearLayout>

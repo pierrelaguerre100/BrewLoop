@@ -58,6 +58,7 @@ public class CheckoutActivity extends AppCompatActivity {
         rewardCheckbox = findViewById(R.id.useRewardCheckbox);
         rewardCheckbox.setOnCheckedChangeListener((button, checked) -> renderCart());
         loadPointsBalance();
+        loadTaxRate();
 
         if (savedInstanceState != null && savedInstanceState.containsKey("pickupMillis")) {
             pickup.setTimeInMillis(savedInstanceState.getLong("pickupMillis"));
@@ -189,12 +190,16 @@ public class CheckoutActivity extends AppCompatActivity {
             }
         }
         double discount = rewardCheckbox.isChecked() ? Math.min(total, rewardDiscountForCart()) : 0;
-        double tax = (total - discount) * 0.10;
+        double rate = taxRate == null ? 0 : taxRate;
+        long taxableCents = Math.round((total - discount) * 100);
+        double tax = Math.round(taxableCents * rate) /100.0;
         ((TextView) findViewById(R.id.cartSubtotal)).setText(String.format(Locale.US, "Subtotal: $%.2f", total));
         TextView discountView = findViewById(R.id.cartDiscount);
         discountView.setVisibility(discount > 0 ? View.VISIBLE : View.GONE);
         discountView.setText(String.format(Locale.US, "Reward: -$%.2f", discount));
-        ((TextView) findViewById(R.id.cartTax)).setText(String.format(Locale.US, "Tax (10%%): $%.2f", tax));
+        ((TextView) findViewById(R.id.cartTax)).setText(taxRate == null
+                ? "Tax: loading…"
+                : String.format(Locale.US, "Tax: $%.2f", tax));
         ((TextView) findViewById(R.id.cartTotal)).setText(String.format(Locale.US, "Total: $%.2f", total - discount + tax));
         if (Cart.getInstance().getItems().isEmpty()) {
             TextView empty = new TextView(this);
@@ -219,6 +224,24 @@ public class CheckoutActivity extends AppCompatActivity {
                     public void onCancelled(@NonNull DatabaseError error) { }
                 });
     }
+
+    private Double taxRate;
+
+    private void loadTaxRate() {
+        FirebaseAccess.node(FirebaseNodes.SETTINGS).child("taxRate")
+                .addListenerForSingleValueEvent(new ValueEventListener() {
+                    @Override
+                    public void onDataChange(@NonNull DataSnapshot snapshot) {
+                        taxRate = snapshot.getValue(Double.class);
+                        renderCart();
+                    }
+
+                    @Override
+                    public void onCancelled(@NonNull DatabaseError error) {
+                    }
+                });
+    }
+
 
     private double rewardDiscountForCart() {
         double mostExpensive = 0;

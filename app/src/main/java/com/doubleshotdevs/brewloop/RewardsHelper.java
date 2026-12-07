@@ -1,6 +1,7 @@
 package com.doubleshotdevs.brewloop;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
@@ -10,6 +11,10 @@ import com.google.firebase.database.ValueEventListener;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+
 
 public class RewardsHelper {
 
@@ -19,15 +24,16 @@ public class RewardsHelper {
 
     public static final double MAX_REWARD_VALUE = 5.00;
 
+    private static final List<String> NON_DRINK_CATEGORIES = Arrays.asList(
+            "pastry", "pastries", "food", "snack", "snacks", "bakery", "dessert", "desserts");
+
     public interface AwardCallback {
         void onAwardFinished(boolean awarded, @NonNull String message);
 
     }
 
     /**
-     * \
      * Whole pre tex dollars become points
-     *
      * @param totalPrice
      * @return
      */
@@ -45,7 +51,12 @@ public class RewardsHelper {
         return Math.min(drinkPrice, MAX_REWARD_VALUE);
     }
 
-
+    public static boolean isEligibleDrink(@Nullable String category) {
+        if(category == null) {
+            return true;
+        }
+        return !NON_DRINK_CATEGORIES.contains(category.trim().toLowerCase(Locale.US));
+    }
 
     public static void awardPoints(String orderID, @NonNull AwardCallback callback) {
         DatabaseReference root = FirebaseAccess.database().getReference();
@@ -73,7 +84,10 @@ public class RewardsHelper {
 
                         Map<String, Object> updates = new HashMap<>();
                         updates.put("PointsTransaction/" + orderID + "_earn", transaction);
-                        updates.put("Users/" + order.userID + "/pointsBalance", ServerValue.increment(points));
+                        if (points > 0) {
+                            updates.put("Users/" + order.userID + "/pointsBalance",
+                                    ServerValue.increment(points));
+                        }
                         updates.put("Orders/" + orderID + "/pointsEarned", points);
                         updates.put("Orders/" + orderID + "/pointsAwarded", true);
                         root.updateChildren(updates).addOnCompleteListener(task -> {

@@ -27,6 +27,9 @@ public final class FirebaseNodes {
     /** History of loyalty points earned and redeemed. */
     public static final String POINTS_TRANSACTION = "PointsTransaction";
 
+    /** Store-wide settings such as the tax rate. */
+    public static final String SETTINGS = "Settings";
+
     /**
      * Starter project's placeholder menu node, which holds plain text values such as
      * {@code "Latte, Hot Coffee, $4.50"}.

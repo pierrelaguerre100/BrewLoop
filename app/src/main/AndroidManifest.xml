@@ -56,7 +56,8 @@
             android:exported="false" />
         <activity
             android:name=".ManagerMenuActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:theme="@style/Theme.BrewLoop.Account"/>
 
         <activity
             android:name=".CartActivity"

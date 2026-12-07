@@ -51,6 +51,8 @@ android {
 }
 
 dependencies {
+    implementation(libs.glide)
+    implementation(libs.firebase.storage)
     implementation(libs.activity.ktx)
     implementation(libs.appcompat)
     implementation(libs.constraintlayout)
