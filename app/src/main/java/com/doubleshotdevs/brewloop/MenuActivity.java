@@ -43,35 +43,25 @@ public class MenuActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (Session.requireSignedInUid(this) == null) {
+            return;
+        }
         setContentView(R.layout.activity_menu);
 
         RecyclerView list = findViewById(R.id.menuList);
         list.setLayoutManager(new LinearLayoutManager(this));
-        adapter = new MenuAdapter(shownItems, item -> {
-            Intent intent = new Intent(this, CustomizationActivity.class);
-            intent.putExtra(CustomizationActivity.EXTRA_ITEM_ID, item.getItemId());
-            intent.putExtra(CustomizationActivity.EXTRA_ITEM_NAME, item.getName());
-            intent.putExtra(CustomizationActivity.EXTRA_ITEM_CATEGORY, item.getCategory());
-            intent.putExtra(CustomizationActivity.EXTRA_ITEM_PRICE, item.getBasePrice());
-            intent.putExtra(CustomizationActivity.EXTRA_IS_CUSTOMIZABLE, item.isCustomizable());
-            if (item.getCustomizationOptions() != null) {
-                intent.putStringArrayListExtra(CustomizationActivity.EXTRA_OPTIONS,
-                        new java.util.ArrayList<>(item.getCustomizationOptions()));
-            }
-            startActivity(intent);
-        });
+        adapter = new MenuAdapter(
+                shownItems,
+                item -> CustomerNavigation.openProduct(
+                        this, item));
         list.setAdapter(adapter);
 
         tabs = findViewById(R.id.categoryTabs);
         categoryImage = findViewById(R.id.categoryImage);
         categoryTitle = findViewById(R.id.categoryTitle);
         categorySubtitle = findViewById(R.id.categorySubtitle);
-        findViewById(R.id.menuNavHome).setOnClickListener(view ->
-                startActivity(new Intent(this, HomeActivity.class)));
-        findViewById(R.id.menuNavFavorites).setOnClickListener(view ->
-                startActivity(new Intent(this, FavoriteActivity.class)));
-        findViewById(R.id.menuNavCart).setOnClickListener(view ->
-                startActivity(new Intent(this, CheckoutActivity.class)));
+        CustomerNavigation.bind(
+                this, R.id.customerNavMenu);
         tabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
             @Override
             public void onTabSelected(TabLayout.Tab tab) {
@@ -116,6 +106,19 @@ public class MenuActivity extends AppCompatActivity {
             }
         };
         menuRef.addValueEventListener(menuListener);
+    }
+
+    /**
+     * Refreshes favorite icons when returning from another customer screen.
+     */
+    @Override
+    protected void onResume() {
+
+        super.onResume();
+
+        if (adapter != null) {
+            adapter.notifyDataSetChanged();
+        }
     }
 
     /** Supplies sample products so the app remains usable without private Firebase credentials. */

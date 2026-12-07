@@ -28,8 +28,8 @@ public class CartItem {
         this.itemId = itemId;
         this.name = name;
         this.price = price;
-        this.size = size;
-        this.milkType = milkType;
+        this.size = normalizeOption(size);
+        this.milkType = normalizeOption(milkType);
         this.extraShots = extraShots;
         this.quantity = quantity;
     }
@@ -55,11 +55,43 @@ public class CartItem {
      * @param otherExtraShots the number of extra shots
      * @return true if all four match
      */
-    public boolean matches(String otherItemId, String otherSize,
-                           String otherMilkType, int otherExtraShots) {
-        return itemId.equals(otherItemId)
-                && size.equals(otherSize)
-                && milkType.equals(otherMilkType)
+    public boolean matches(String otherItemId,
+                           String otherSize,
+                           String otherMilkType,
+                           int otherExtraShots) {
+
+        return itemId != null
+                && itemId.equals(otherItemId)
+                && size.equalsIgnoreCase(
+                normalizeOption(otherSize))
+                && milkType.equalsIgnoreCase(
+                normalizeOption(otherMilkType))
                 && extraShots == otherExtraShots;
+    }
+
+    /**
+     * Normalizes customization values for comparison.
+     */
+    static String normalizeOption(String value) {
+
+        if (value == null || value.trim().isEmpty()) {
+            return Cart.NOT_APPLICABLE;
+        }
+
+        String clean = value.trim();
+
+        int separator = clean.indexOf(" ·");
+
+        if (separator >= 0) {
+            clean = clean.substring(0, separator).trim();
+        }
+
+        if (clean.equalsIgnoreCase("Standard")
+                || clean.equalsIgnoreCase("n/a")) {
+
+            return Cart.NOT_APPLICABLE;
+        }
+
+        return clean;
     }
 }

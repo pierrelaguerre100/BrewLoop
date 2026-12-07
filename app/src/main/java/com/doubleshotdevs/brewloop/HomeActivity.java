@@ -77,12 +77,8 @@ public class HomeActivity extends AppCompatActivity {
         findViewById(R.id.homeExploreButton).setOnClickListener(v -> openMenu());
         findViewById(R.id.homeSeeAll).setOnClickListener(v -> openMenu());
         findViewById(R.id.homeOrderNow).setOnClickListener(v -> openMenu());
-        findViewById(R.id.homeNavMenu).setOnClickListener(v -> openMenu());
-        findViewById(R.id.homeNavHome).setOnClickListener(v -> {
-            // Already on Home.
-        });
-        findViewById(R.id.homeNavFavorites).setOnClickListener(v -> openFavorites());
-        findViewById(R.id.homeNavCart).setOnClickListener(v -> openCart());
+        CustomerNavigation.bind(this, R.id.customerNavHome);
+
         findViewById(R.id.homeTrackOrder).setOnClickListener(v -> openActivityOrder());
         findViewById(R.id.homeRewards).setOnClickListener(v -> openRewards());
         findViewById(R.id.homeOrderHistory).setOnClickListener(v -> openOrderHistory());

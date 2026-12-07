@@ -49,6 +49,7 @@ public class CheckoutActivity extends AppCompatActivity {
         if (customerId == null) return;
         Session.claimCartFor(customerId);
         setContentView(R.layout.activity_checkout);
+        CustomerNavigation.bind(this, R.id.customerNavCart, () -> !submitting);
 
         if (savedInstanceState != null) {
             pendingOrderId = savedInstanceState.getString(KEY_PENDING_ORDER_ID);
@@ -89,6 +90,15 @@ public class CheckoutActivity extends AppCompatActivity {
         });
         updatePickupLabels();
         renderCart();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (rewardCheckbox != null && !submitting) {
+            loadPointsBalance();
+            renderCart();
+        }
     }
 
     private void renderCart() {
@@ -308,7 +318,13 @@ public class CheckoutActivity extends AppCompatActivity {
                 finish();
             } else {
                 String error = "Order was not saved: " + result.getStatus();
-                if (result.getProblem() != null) {
+                if (result.getProblem()
+                        == OrderValidator.Problem.ITEM_UNAVAILABLE) {
+
+                    error = "One or more items in your cart are sold out. Please remove them before placing your order.";
+
+                } else if (result.getProblem() != null) {
+
                     error += " (" + result.getProblem() + ")";
                 }
                 validationMessage.setText(error);

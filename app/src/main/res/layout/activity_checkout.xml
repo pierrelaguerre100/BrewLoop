@@ -207,4 +207,6 @@
                 android:textColor="@color/menu_text_primary" />
         </LinearLayout>
     </ScrollView>
+    <include
+        layout="@layout/view_customer_navigation" />
 </LinearLayout>
