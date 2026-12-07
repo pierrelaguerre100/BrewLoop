@@ -22,6 +22,10 @@ import com.google.firebase.database.ValueEventListener;
 
 import java.util.ArrayList;
 
+/**
+ * Shows the points balance of the customer, the progress to the next reward
+ * and the points history.
+ */
 public class RewardsActivity extends AppCompatActivity {
 
     /**
@@ -42,6 +46,7 @@ public class RewardsActivity extends AppCompatActivity {
     private ValueEventListener balanceListener;
     private ValueEventListener historyListener;
 
+    /** Sets up the screen and the Firebase listeners for the signed in customer. */
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -102,6 +107,7 @@ public class RewardsActivity extends AppCompatActivity {
     }
 
 
+    /** Starts listening for changes to the balance and the history. */
     @Override
     protected void onStart() {
         super.onStart();
@@ -113,6 +119,7 @@ public class RewardsActivity extends AppCompatActivity {
     }
 
 
+    /** Stops listening when the screen is not visible. */
     @Override
     protected void onStop() {
         super.onStop();
@@ -123,18 +130,20 @@ public class RewardsActivity extends AppCompatActivity {
         historyQuery.removeEventListener(historyListener);
     }
 
+    /** Shows the balance and tells how many points are left for a reward. */
     private void showBalance(int balance) {
         textViewBalance.setText(balance + " points");
         progressBar.setProgress(Math.min(balance, RewardsHelper.POINTS_FOR_FREE_DRINK));
 
         if (balance >= RewardsHelper.POINTS_FOR_FREE_DRINK) {
-            textViewProgress.setText("You have a free drink! Redeem it at checkout.");
+            textViewProgress.setText("You have a reward available! Redeem it at checkout");
         } else {
             int remaining = RewardsHelper.POINTS_FOR_FREE_DRINK - balance;
-            textViewProgress.setText(remaining + " more points until a free drink");
+            textViewProgress.setText(remaining + " more points until a reward");
         }
     }
 
+    /** Makes one line of text for the points history. */
     private String describe(PointsTransaction transaction) {
         String action = "earn".equals(transaction.type) ? "Earned " : "Redeemed ";
         return action + Math.abs(transaction.points) + " points (order " + transaction.orderID + ")";

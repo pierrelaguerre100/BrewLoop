@@ -295,7 +295,7 @@ public class HomeActivity extends AppCompatActivity {
                 }
                 int goal = RewardsHelper.POINTS_FOR_FREE_DRINK;
                 homePointsProgress.setProgress(Math.min(points, goal));
-                homePointsText.setText(points + " / " + goal + " points toward a free drink");
+                homePointsText.setText(points + " / " + goal + " points toward a reward");
             }
             @Override
             public void onCancelled(@NonNull DatabaseError error) {

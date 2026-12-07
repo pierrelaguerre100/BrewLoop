@@ -218,20 +218,32 @@ public class CheckoutActivity extends AppCompatActivity {
             cartItems.addView(empty, 0);
         }
     }
+    private int balanceRequest;
     private void loadPointsBalance() {
+        final int request = ++balanceRequest;
+        rewardCheckbox.setVisibility(View.GONE);
+        rewardCheckbox.setChecked(false);
         FirebaseAccess.userProfile(FirebaseAccess.database(), customerId)
                 .child("pointsBalance")
                 .addListenerForSingleValueEvent(new ValueEventListener() {
                     @Override
                     public void onDataChange(@NonNull DataSnapshot snapshot) {
+                        if (request != balanceRequest || submitting || isFinishing() || isDestroyed())
+                            return;
                         Integer balance = snapshot.getValue(Integer.class);
-                        if (balance != null && balance >= RewardsHelper.POINTS_FOR_FREE_DRINK) {
-                            rewardCheckbox.setVisibility(View.VISIBLE);
-                        }
+                        boolean eligible = balance != null
+                                && balance >= RewardsHelper.POINTS_FOR_FREE_DRINK;
+                        rewardCheckbox.setVisibility(eligible ? View.VISIBLE : View.GONE);
+                        if (!eligible) rewardCheckbox.setChecked(false);
                     }
 
                     @Override
-                    public void onCancelled(@NonNull DatabaseError error) { }
+                    public void onCancelled(@NonNull DatabaseError error) {
+                        if (request != balanceRequest || submitting || isFinishing() || isDestroyed())
+                            return;
+                        rewardCheckbox.setChecked(false);
+                        rewardCheckbox.setVisibility(View.GONE);
+                    }
                 });
     }
 
