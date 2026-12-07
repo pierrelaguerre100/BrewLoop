@@ -70,6 +70,8 @@ public class OrderAdapter extends RecyclerView.Adapter<OrderAdapter.OrderViewHol
 
         holder.textOrderTitle.setText(order.orderID + " - Pickup " + PickupDateTimeFormatter.format(order.pickupDate, order.pickupTime));
         holder.textOrderStatus.setText(order.status);
+        holder.textOrderStatus.setTextColor(android.graphics.Color.parseColor(
+                "Completed".equals(order.status) ? "#275C4A" : "#86593F"));
 
         String points;
         if (order.pointsAwarded) {
@@ -78,7 +80,7 @@ public class OrderAdapter extends RecyclerView.Adapter<OrderAdapter.OrderViewHol
             points = "Points pending";
         }
         holder.textOrderSummary.setText(
-                String.format(Locale.US, "Total $%.2f - %s", order.totalPrice, points));
+                String.format(Locale.US, "Total $%.2f (incl. tax) - %s", order.totalPrice, points));
 
         holder.textOrderItems.setText(buildItemsText(order.orderID));
         if (openOrders.contains(order.orderID)) {

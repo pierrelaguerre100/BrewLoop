@@ -48,6 +48,32 @@ public class AuthErrorMessagesTest {
     }
 
     @Test
+    public void weakPasswordFromFirebase_getsThePolicyMessage() {
+        assertEquals(R.string.error_password_rejected,
+                AuthErrorMessages.forErrorCode("ERROR_WEAK_PASSWORD"));
+    }
+
+    @Test
+    public void everyPasswordValidationError_hasItsOwnMessage() {
+        assertEquals(R.string.error_password_required,
+                AuthErrorMessages.forValidation(CredentialValidator.Error.PASSWORD_REQUIRED));
+        assertEquals(R.string.error_password_too_short,
+                AuthErrorMessages.forValidation(CredentialValidator.Error.PASSWORD_TOO_SHORT));
+        assertEquals(R.string.error_password_too_long,
+                AuthErrorMessages.forValidation(CredentialValidator.Error.PASSWORD_TOO_LONG));
+        assertEquals(R.string.error_password_needs_uppercase,
+                AuthErrorMessages.forValidation(CredentialValidator.Error.PASSWORD_NEEDS_UPPERCASE));
+        assertEquals(R.string.error_password_needs_lowercase,
+                AuthErrorMessages.forValidation(CredentialValidator.Error.PASSWORD_NEEDS_LOWERCASE));
+        assertEquals(R.string.error_password_needs_number,
+                AuthErrorMessages.forValidation(CredentialValidator.Error.PASSWORD_NEEDS_NUMBER));
+        assertEquals(R.string.error_password_needs_symbol,
+                AuthErrorMessages.forValidation(CredentialValidator.Error.PASSWORD_NEEDS_SYMBOL));
+        assertEquals(R.string.error_passwords_do_not_match,
+                AuthErrorMessages.forValidation(CredentialValidator.Error.PASSWORDS_DO_NOT_MATCH));
+    }
+
+    @Test
     public void unrecognizedFailure_keepsTheGenericMessage() {
         assertEquals(R.string.error_auth_generic,
                 AuthErrorMessages.forException(new Exception("Unexpected")));

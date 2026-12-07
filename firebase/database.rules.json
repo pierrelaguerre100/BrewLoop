@@ -40,6 +40,11 @@
       ".write": "auth != null && root.child('Users').child(auth.uid).child('role').val() === 'manager'"
     },
 
+    "Settings": {
+      ".read": "auth != null",
+      ".write": "auth != null && root.child('Users').child(auth.uid).child('role').val() === 'manager'"
+    },
+
     "Orders": {
       ".read": "auth != null && (root.child('Users').child(auth.uid).child('role').val() === 'staff' || root.child('Users').child(auth.uid).child('role').val() === 'manager' || (query.orderByChild === 'userID' && query.equalTo === auth.uid))",
       ".indexOn": ["userID"],

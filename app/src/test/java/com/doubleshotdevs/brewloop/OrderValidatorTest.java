@@ -136,7 +136,7 @@ public class OrderValidatorTest {
         List<OrderItem> lines = OrderRepository.copyLines("ord1",
                 Arrays.asList(line("m001", 2, 9.0), line("m003", 1, 3.0)));
         Map<String, Object> update =
-                OrderRepository.buildOrderUpdate("ord1", "uid1", "08:15", lines);
+                OrderRepository.buildOrderUpdate("ord1", "uid1", "2026-12-06", "08:15", lines);
 
         assertEquals(3, update.size());
         Order order = (Order) update.get("Orders/ord1");
@@ -144,6 +144,7 @@ public class OrderValidatorTest {
         assertEquals("ord1", order.orderID);
         assertEquals("uid1", order.userID);
         assertEquals(OrderRepository.STATUS_RECEIVED, order.status);
+        assertEquals("2026-12-06", order.pickupDate);
         assertEquals("08:15", order.pickupTime);
         assertEquals(12.0, order.totalPrice, 0.0);
         assertEquals(RewardsHelper.calculatePoints(12.0), order.pointsEarned);
@@ -156,10 +157,10 @@ public class OrderValidatorTest {
     @Test
     public void sameOrderId_alwaysProducesTheSamePaths() {
         List<OrderItem> lines = Collections.singletonList(line("m001", 1, 4.5));
-        Map<String, Object> first = OrderRepository.buildOrderUpdate("ord1", "uid1", "08:15",
-                OrderRepository.copyLines("ord1", lines));
-        Map<String, Object> retry = OrderRepository.buildOrderUpdate("ord1", "uid1", "08:15",
-                OrderRepository.copyLines("ord1", lines));
+        Map<String, Object> first = OrderRepository.buildOrderUpdate("ord1", "uid1",
+                "2026-12-06", "08:15", OrderRepository.copyLines("ord1", lines));
+        Map<String, Object> retry = OrderRepository.buildOrderUpdate("ord1", "uid1",
+                "2026-12-06", "08:15", OrderRepository.copyLines("ord1", lines));
         assertEquals(first.keySet(), retry.keySet());
     }
 

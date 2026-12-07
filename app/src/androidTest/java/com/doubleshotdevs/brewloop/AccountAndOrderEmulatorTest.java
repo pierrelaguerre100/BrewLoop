@@ -27,6 +27,7 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -55,6 +56,7 @@ public class AccountAndOrderEmulatorTest {
 
     private static final long WAIT_SECONDS = 20;
     private static final String LOCAL_NETWORK_PERMISSION = "android.permission.ACCESS_LOCAL_NETWORK";
+    private static final String PICKUP_DATE = LocalDate.now().plusDays(1).toString();
     private static final String PICKUP = "09:30";
 
     private FirebaseAuth auth;
@@ -103,6 +105,7 @@ public class AccountAndOrderEmulatorTest {
         seed(FirebaseNodes.MENU_ITEMS + "/" + soldOutId,
                 "{\"name\":\"Cold Brew\",\"category\":\"Iced\",\"description\":\"Test\","
                         + "\"basePrice\":5.0,\"isAvailable\":false,\"isCustomizable\":true}");
+        seed(FirebaseNodes.SETTINGS + "/taxRate", "0.1");
     }
 
     /**
@@ -269,8 +272,8 @@ public class AccountAndOrderEmulatorTest {
         assertEquals(account.uid, order.getString("userID"));
         assertEquals("Received", order.getString("status"));
         assertEquals(PICKUP, order.getString("pickupTime"));
-        assertEquals(13.5, order.getDouble("totalPrice"), 0.0);
-        assertEquals(13, order.getInt("pointsEarned"));
+        assertEquals(14.85, order.getDouble("totalPrice"), 0.0);
+        assertEquals(14, order.getInt("pointsEarned"));
         assertFalse(order.getBoolean("pointsAwarded"));
         assertFalse(order.getBoolean("rewardApplied"));
 
@@ -368,7 +371,7 @@ public class AccountAndOrderEmulatorTest {
         assertDenied(order.child("pointsAwarded").setValue(true));
         String forgedId = newOrderId();
         Map<String, Object> forged = new HashMap<>(OrderRepository.buildOrderUpdate(
-                forgedId, "someoneElse", PICKUP, OrderRepository.copyLines(forgedId, lines)));
+                forgedId, "someoneElse", PICKUP_DATE, PICKUP, OrderRepository.copyLines(forgedId, lines)));
         assertDenied(database.getReference().updateChildren(forged));
         assertDenied(order.removeValue());
 
@@ -394,14 +397,14 @@ public class AccountAndOrderEmulatorTest {
         await(order.child("status").setValue("Completed"));
 
         // The rewards feature's existing award runs under the rules, once.
-        RewardsHelper.awardPoints(orderId);
-        // The order total is $12.00, worth 12 points at 1 point per whole dollar.
-        waitForPoints(customer, 12);
-        RewardsHelper.awardPoints(orderId);
+        RewardsHelper.awardPoints(orderId, (awarded, message) -> { });
+        // The order total is $13.20 with tax, worth 13 points at 1 point per whole dollar.
+        waitForPoints(customer, 13);
+        RewardsHelper.awardPoints(orderId, (awarded, message) -> { });
         Thread.sleep(2_000);
         JSONObject profile = EmulatorAdmin.getObject(FirebaseNodes.USERS + "/" + customer.uid);
         assertNotNull(profile);
-        assertEquals(12, profile.getInt("pointsBalance"));
+        assertEquals(13, profile.getInt("pointsBalance"));
         JSONObject awarded = EmulatorAdmin.getObject(FirebaseNodes.ORDERS + "/" + orderId);
         assertNotNull(awarded);
         assertTrue(awarded.getBoolean("pointsAwarded"));
@@ -529,7 +532,7 @@ public class AccountAndOrderEmulatorTest {
         AtomicReference<OrderSubmitResult> result = new AtomicReference<>();
         CountDownLatch done = new CountDownLatch(1);
         InstrumentationRegistry.getInstrumentation().runOnMainSync(() ->
-                new OrderRepository().submitOrder(orderId, pickup, lines, r -> {
+                new OrderRepository().submitOrder(orderId, PICKUP_DATE, pickup, lines, r -> {
                     result.set(r);
                     done.countDown();
                 }));
@@ -543,11 +546,11 @@ public class AccountAndOrderEmulatorTest {
         CountDownLatch done = new CountDownLatch(2);
         InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
             OrderRepository repository = new OrderRepository();
-            repository.submitOrder(orderId, PICKUP, lines, r -> {
+            repository.submitOrder(orderId, PICKUP_DATE, PICKUP, lines, r -> {
                 results.add(r);
                 done.countDown();
             });
-            repository.submitOrder(orderId, PICKUP, lines, r -> {
+            repository.submitOrder(orderId, PICKUP_DATE, PICKUP, lines, r -> {
                 results.add(r);
                 done.countDown();
             });

@@ -70,7 +70,9 @@ public final class AuthErrorMessages {
             case "ERROR_EMAIL_ALREADY_IN_USE":
                 return R.string.error_email_in_use;
             case "ERROR_WEAK_PASSWORD":
-                return R.string.error_password_too_short;
+            case "WEAK_PASSWORD":
+                // Firebase Authentication refused the password as too weak.
+                return R.string.error_password_rejected;
             case "ERROR_USER_DISABLED":
                 return R.string.error_account_disabled;
             case "ERROR_TOO_MANY_REQUESTS":
@@ -147,6 +149,16 @@ public final class AuthErrorMessages {
                 return R.string.error_password_required;
             case PASSWORD_TOO_SHORT:
                 return R.string.error_password_too_short;
+            case PASSWORD_TOO_LONG:
+                return R.string.error_password_too_long;
+            case PASSWORD_NEEDS_UPPERCASE:
+                return R.string.error_password_needs_uppercase;
+            case PASSWORD_NEEDS_LOWERCASE:
+                return R.string.error_password_needs_lowercase;
+            case PASSWORD_NEEDS_NUMBER:
+                return R.string.error_password_needs_number;
+            case PASSWORD_NEEDS_SYMBOL:
+                return R.string.error_password_needs_symbol;
             case PASSWORDS_DO_NOT_MATCH:
             default:
                 return R.string.error_passwords_do_not_match;

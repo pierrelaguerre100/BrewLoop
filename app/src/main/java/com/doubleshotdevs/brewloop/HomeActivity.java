@@ -75,7 +75,9 @@ public class HomeActivity extends AppCompatActivity {
 
         findViewById(R.id.homeSignOut).setOnClickListener(v -> Session.signOut(this));
         findViewById(R.id.homeExploreButton).setOnClickListener(v -> openMenu());
-        findViewById(R.id.homeSeeAll).setOnClickListener(v -> openMenu());
+        findViewById(R.id.homeSeeAll).setOnClickListener(v ->
+                startActivity(new Intent(this, MenuActivity.class)
+                        .putExtra(MenuActivity.EXTRA_OPEN_FEATURED, true)));
         findViewById(R.id.homeOrderNow).setOnClickListener(v -> openMenu());
         CustomerNavigation.bind(this, R.id.customerNavHome);
 

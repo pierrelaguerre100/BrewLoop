@@ -28,6 +28,9 @@ import java.util.Set;
  */
 public class MenuActivity extends AppCompatActivity {
 
+    public static final String EXTRA_OPEN_FEATURED = "open_featured";
+    private static final String FEATURED_CATEGORY = "Featured";
+    private static final String FEATURED_DRINKS_CATEGORY = "Featured Drinks";
     private final List<MenuProduct> allItems = new ArrayList<>();
     private final List<MenuProduct> shownItems = new ArrayList<>();
     private MenuAdapter adapter;
@@ -47,6 +50,9 @@ public class MenuActivity extends AppCompatActivity {
             return;
         }
         setContentView(R.layout.activity_menu);
+        if (getIntent().getBooleanExtra(EXTRA_OPEN_FEATURED, false)) {
+            selectedCategory = FEATURED_CATEGORY;
+        }
 
         RecyclerView list = findViewById(R.id.menuList);
         list.setLayoutManager(new LinearLayoutManager(this));
@@ -142,31 +148,68 @@ public class MenuActivity extends AppCompatActivity {
     /** Rebuilds the category tabs from the categories found in the data. */
     private void rebuildTabs() {
         Set<String> categories = new LinkedHashSet<>();
+
         for (MenuProduct item : allItems) {
             if (item.getCategory() != null) {
                 categories.add(item.getCategory());
             }
         }
-        if (!categories.contains(selectedCategory)) {
-            selectedCategory = categories.isEmpty() ? null : categories.iterator().next();
+
+        if (!FEATURED_CATEGORY.equals(selectedCategory)
+                && !categories.contains(selectedCategory)) {
+            selectedCategory = categories.isEmpty()
+                    ? FEATURED_CATEGORY
+                    : categories.iterator().next();
         }
+
         rebuildingTabs = true;
         tabs.removeAllTabs();
+
+        tabs.addTab(
+                tabs.newTab().setText(FEATURED_CATEGORY),
+                FEATURED_CATEGORY.equals(selectedCategory)
+        );
+        tabs.addTab(
+                tabs.newTab().setText(FEATURED_DRINKS_CATEGORY),
+                FEATURED_DRINKS_CATEGORY.equals(selectedCategory)
+        );
+
         for (String category : categories) {
+            if (FEATURED_CATEGORY.equalsIgnoreCase(category)
+                    || FEATURED_DRINKS_CATEGORY.equalsIgnoreCase(category)) {
+                continue;
+            }
+
             TabLayout.Tab tab = tabs.newTab().setText(category);
             tabs.addTab(tab, category.equals(selectedCategory));
         }
+
         rebuildingTabs = false;
     }
 
     /** Shows the items for the selected visual category. */
     private void applyFilter() {
         shownItems.clear();
-        for (MenuProduct item : allItems) {
-            if (selectedCategory != null && selectedCategory.equals(item.getCategory())) {
-                shownItems.add(item);
+
+        if (FEATURED_CATEGORY.equals(selectedCategory)) {
+            shownItems.addAll(allItems);
+
+        } else if (FEATURED_DRINKS_CATEGORY.equals(selectedCategory)) {
+            for (MenuProduct item : allItems) {
+                if (FEATURED_DRINKS_CATEGORY.equals(item.getCategory())) {
+                    shownItems.add(item);
+                }
+            }
+
+        } else {
+            for (MenuProduct item : allItems) {
+                if (selectedCategory != null
+                        && selectedCategory.equals(item.getCategory())) {
+                    shownItems.add(item);
+                }
             }
         }
+
         updateCategoryHeader();
         adapter.notifyDataSetChanged();
     }
