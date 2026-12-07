@@ -24,7 +24,8 @@
     <string name="title_complete_profile">Finish setting up</string>
     <string name="complete_profile_intro">Signed in as %1$s. Enter your name to save your customer profile.</string>
     <string name="hint_full_name">Full name</string>
-    <string name="hint_new_password">Password (at least 6 characters)</string>
+    <string name="hint_new_password">Password</string>
+    <string name="helper_new_password">At least 8 characters, with an uppercase letter, a lowercase letter, a number, and a symbol such as ! @ # or ?</string>
     <string name="hint_confirm_password">Confirm password</string>
     <string name="action_register">Create account</string>
     <string name="action_save_profile">Save profile</string>
@@ -44,7 +45,13 @@
     <string name="error_email_required">Enter your email address.</string>
     <string name="error_email_invalid">Enter a valid email address.</string>
     <string name="error_password_required">Enter your password.</string>
-    <string name="error_password_too_short">Use at least 6 characters.</string>
+    <string name="error_password_too_short">Use at least 8 characters.</string>
+    <string name="error_password_too_long">Use 4096 characters or fewer.</string>
+    <string name="error_password_needs_uppercase">Add at least one uppercase letter.</string>
+    <string name="error_password_needs_lowercase">Add at least one lowercase letter.</string>
+    <string name="error_password_needs_number">Add at least one number.</string>
+    <string name="error_password_needs_symbol">Add at least one symbol, such as ! @ # or ?</string>
+    <string name="error_password_rejected">This password is not strong enough. Use at least 8 characters with an uppercase letter, a lowercase letter, a number, and a symbol.</string>
     <string name="error_passwords_do_not_match">The passwords do not match.</string>
     <string name="error_wrong_credentials">The email or password is incorrect.</string>
     <string name="error_email_in_use">An account already uses this email. Sign in instead.</string>
