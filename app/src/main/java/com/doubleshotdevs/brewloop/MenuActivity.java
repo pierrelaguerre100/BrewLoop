@@ -192,9 +192,6 @@ public class MenuActivity extends AppCompatActivity {
 
     /**
      * Rebuilds the category tabs using the categories found in the current menu.
-     *
-     * <p>The Featured and Featured Drinks tabs are added separately to avoid
-     * duplicate tabs when those categories are also present in Firebase.</p>
      */
     private void rebuildTabs() {
         Set<String> categories = new LinkedHashSet<>();
@@ -235,8 +232,7 @@ public class MenuActivity extends AppCompatActivity {
     /**
      * Filters the menu products according to the currently selected category.
      *
-     * <p>The Featured category displays all products, while Featured Drinks
-     * displays only products assigned to that category. Other tabs display
+     * <p>The Featured category displays all products. Other tabs display
      * products matching their category name.</p>
      */
     private void applyFilter() {
