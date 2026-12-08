@@ -45,6 +45,14 @@ public class Cart {
      */
     public void add(String itemId, String name, double unitPrice, String size,
                     String milkType, int extraShots) {
+        // Reject items without a valid Firebase ID.
+        if (itemId == null || itemId.trim().isEmpty()) {
+            return;
+        }
+
+        size = CartItem.normalizeOption(size);
+        milkType = CartItem.normalizeOption(milkType);
+
         for (CartItem item : items) {
             if (item.matches(itemId, size, milkType, extraShots)) {
                 item.setQuantity(item.getQuantity() + 1);

@@ -49,6 +49,7 @@ public class CheckoutActivity extends AppCompatActivity {
         if (customerId == null) return;
         Session.claimCartFor(customerId);
         setContentView(R.layout.activity_checkout);
+        CustomerNavigation.bind(this, R.id.customerNavCart, () -> !submitting);
 
         if (savedInstanceState != null) {
             pendingOrderId = savedInstanceState.getString(KEY_PENDING_ORDER_ID);
@@ -90,6 +91,15 @@ public class CheckoutActivity extends AppCompatActivity {
         });
         updatePickupLabels();
         renderCart();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (rewardCheckbox != null && !submitting) {
+            loadPointsBalance();
+            renderCart();
+        }
     }
 
     private void renderCart() {
@@ -208,20 +218,32 @@ public class CheckoutActivity extends AppCompatActivity {
             cartItems.addView(empty, 0);
         }
     }
+    private int balanceRequest;
     private void loadPointsBalance() {
+        final int request = ++balanceRequest;
+        rewardCheckbox.setVisibility(View.GONE);
+        rewardCheckbox.setChecked(false);
         FirebaseAccess.userProfile(FirebaseAccess.database(), customerId)
                 .child("pointsBalance")
                 .addListenerForSingleValueEvent(new ValueEventListener() {
                     @Override
                     public void onDataChange(@NonNull DataSnapshot snapshot) {
+                        if (request != balanceRequest || submitting || isFinishing() || isDestroyed())
+                            return;
                         Integer balance = snapshot.getValue(Integer.class);
-                        if (balance != null && balance >= RewardsHelper.POINTS_FOR_FREE_DRINK) {
-                            rewardCheckbox.setVisibility(View.VISIBLE);
-                        }
+                        boolean eligible = balance != null
+                                && balance >= RewardsHelper.POINTS_FOR_FREE_DRINK;
+                        rewardCheckbox.setVisibility(eligible ? View.VISIBLE : View.GONE);
+                        if (!eligible) rewardCheckbox.setChecked(false);
                     }
 
                     @Override
-                    public void onCancelled(@NonNull DatabaseError error) { }
+                    public void onCancelled(@NonNull DatabaseError error) {
+                        if (request != balanceRequest || submitting || isFinishing() || isDestroyed())
+                            return;
+                        rewardCheckbox.setChecked(false);
+                        rewardCheckbox.setVisibility(View.GONE);
+                    }
                 });
     }
 
@@ -331,7 +353,13 @@ public class CheckoutActivity extends AppCompatActivity {
                 finish();
             } else {
                 String error = "Order was not saved: " + result.getStatus();
-                if (result.getProblem() != null) {
+                if (result.getProblem()
+                        == OrderValidator.Problem.ITEM_UNAVAILABLE) {
+
+                    error = "One or more items in your cart are sold out. Please remove them before placing your order.";
+
+                } else if (result.getProblem() != null) {
+
                     error += " (" + result.getProblem() + ")";
                 }
                 validationMessage.setText(error);

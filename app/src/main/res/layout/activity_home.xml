@@ -77,7 +77,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:text="0 / 50 points toward a free drink"
+                android:text="0 / 50 points toward a reward"
                 android:textColor="@color/menu_text_secondary"
                 android:textSize="12sp" />
 
@@ -338,15 +338,7 @@
         </LinearLayout>
     </ScrollView>
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="72dp"
-        android:background="@drawable/bg_menu_bottom"
-        android:orientation="horizontal"
-        android:padding="8dp">
-        <Button android:id="@+id/homeNavHome" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:backgroundTint="@color/menu_surface_highlight" android:text="Home" android:textAllCaps="false" android:textColor="@color/menu_text_primary" />
-        <Button android:id="@+id/homeNavMenu" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@android:color/transparent" android:text="Menu" android:textAllCaps="false" android:textColor="@color/menu_text_secondary" />
-        <Button android:id="@+id/homeNavFavorites" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@android:color/transparent" android:text="Favorites" android:textAllCaps="false" android:textColor="@color/menu_text_secondary" />
-        <Button android:id="@+id/homeNavCart" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@android:color/transparent" android:text="Cart" android:textAllCaps="false" android:textColor="@color/menu_text_secondary" />
-    </LinearLayout>
+    <include
+        layout="@layout/view_customer_navigation" />
+
 </LinearLayout>

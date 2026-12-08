@@ -39,6 +39,7 @@ public class OrderHistoryActivity extends AppCompatActivity {
     private HashMap<String, List<OrderItem>> itemsByOrder = new HashMap<>();
     private HashMap<String, String> itemNames = new HashMap<>();
 
+    /** Sets up the list and the back button, then loads the menu names. */
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);

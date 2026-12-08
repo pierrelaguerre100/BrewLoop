@@ -8,6 +8,7 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 import java.util.List;
 import java.util.Locale;
+import com.google.firebase.auth.FirebaseUser;
 
 /**
  * Fills the menu list with one row per {@link MenuProduct}. Sold-out items
@@ -22,14 +23,22 @@ public class MenuAdapter extends RecyclerView.Adapter<MenuAdapter.Holder> {
 
     private final List<MenuProduct> items;
     private final OnItemClick listener;
+    private final Runnable favoriteChanged;
+
 
     /**
      * @param items    the items to show
      * @param listener called when an available item is tapped
      */
     public MenuAdapter(List<MenuProduct> items, OnItemClick listener) {
+        this(items, listener, () -> {});
+    }
+
+    /** Optional callback refreshes the Favorites list after a heart is toggled. */
+    public MenuAdapter(List<MenuProduct> items, OnItemClick listener, Runnable favoriteChanged) {
         this.items = items;
         this.listener = listener;
+        this.favoriteChanged = favoriteChanged;
     }
 
     @NonNull
@@ -85,24 +94,47 @@ public class MenuAdapter extends RecyclerView.Adapter<MenuAdapter.Holder> {
         }
 
         holder.image.setImageResource(imageResource);
-        holder.favorite.setAlpha(FavoriteActivity.isFavorite(item.getName()) ? 1f : 0.45f);
-        holder.favorite.setOnClickListener(v -> {
-            if (FavoriteActivity.isFavorite(item.getName())) {
-                FavoriteActivity.removeFavorite(item.getName());
-                holder.favorite.setAlpha(0.45f);
-            } else {
-                FavoriteActivity.addFavorite(item.getName());
-                holder.favorite.setAlpha(1f);
+        FirebaseUser user = FirebaseAccess.auth().getCurrentUser();
+
+        String itemId = item.getItemId();
+
+        boolean realItem = itemId != null && !itemId.isEmpty();
+
+        FavoriteStore store = user == null ? null : new FavoriteStore(holder.itemView.getContext(), user.getUid());
+
+        boolean canSave = realItem && store != null;
+
+        holder.favorite.setEnabled(canSave);
+
+        holder.favorite.setAlpha(canSave && store.contains(itemId) ? 1f : 0.45f);
+
+        holder.favorite.setOnClickListener(canSave ? v -> {
+
+            FirebaseUser current = FirebaseAccess.auth().getCurrentUser();
+
+            if (current == null || !user.getUid().equals(current.getUid())) {
+                return;
             }
-        });
-        if (item.isAvailable()) {
+
+            boolean saved = store.toggle(itemId);
+
+            holder.favorite.setAlpha(saved ? 1f : 0.45f);
+
+            favoriteChanged.run();
+
+        } : null);
+
+        // Allow ordering only for available products.
+        if (realItem && item.isAvailable()) {
             holder.itemView.setAlpha(1f);
             holder.soldOut.setVisibility(View.GONE);
             holder.itemView.setOnClickListener(v -> listener.onClick(item));
+            holder.itemView.setClickable(true);
         } else {
             holder.itemView.setAlpha(0.4f);
             holder.soldOut.setVisibility(View.VISIBLE);
             holder.itemView.setOnClickListener(null);
+            holder.itemView.setClickable(false);
         }
     }
 

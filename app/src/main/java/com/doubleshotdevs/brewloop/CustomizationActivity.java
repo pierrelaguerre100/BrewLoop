@@ -107,7 +107,7 @@ public class CustomizationActivity extends AppCompatActivity {
         removeShot.setOnClickListener(v -> { if (extraShots > 0) extraShots--; updateShotCount(); updatePrice(); });
         addShot.setOnClickListener(v -> { if (extraShots < 5) extraShots++; updateShotCount(); updatePrice(); });
 
-        findViewById(R.id.addToCartButton).setOnClickListener(v -> addToCart());
+        findViewById(R.id.addToCartButton).setOnClickListener(v -> checkAvailabilityAndAdd());
         findViewById(R.id.cancelCustomizationButton).setOnClickListener(v -> {
 
             intent.setClass(CustomizationActivity.this, MenuActivity.class);
@@ -125,6 +125,83 @@ public class CustomizationActivity extends AppCompatActivity {
         updatePrice();
         loadCustomizationPrices();
     }
+
+    /**
+     * Checks the current availability of a product before adding it to the cart.
+     */
+    private void checkAvailabilityAndAdd() {
+
+        // Verify that the product has a Firebase ID.
+        if (itemId == null || itemId.isEmpty()) {
+            Toast.makeText(this, "Invalid menu item", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        // Verify the signed-in customer.
+        String uid = Session.requireSignedInUid(this);
+
+        if (uid == null) {
+            return;
+        }
+
+        Button addButton =
+                findViewById(R.id.addToCartButton);
+
+        addButton.setEnabled(false);
+
+        // Retrieve the latest product information.
+        FirebaseAccess.node(FirebaseNodes.MENU_ITEMS)
+                .child(itemId)
+                .get()
+                .addOnCompleteListener(task -> {
+
+                    // Do not update a closed activity.
+                    if (isFinishing() || isDestroyed()) {
+                        return;
+                    }
+
+                    addButton.setEnabled(true);
+
+                    // Verify that the customer has not changed.
+                    if (!uid.equals(
+                            Session.requireSignedInUid(this))) {
+                        return;
+                    }
+
+                    // Check whether Firebase returned the item.
+                    if (!task.isSuccessful()
+                            || task.getResult() == null
+                            || !task.getResult().exists()) {
+
+                        Toast.makeText(
+                                this,
+                                "Unable to verify product availability",
+                                Toast.LENGTH_SHORT).show();
+
+                        return;
+                    }
+
+                    // Convert Firebase data to a MenuProduct.
+                    MenuProduct product =
+                            task.getResult().getValue(
+                                    MenuProduct.class);
+
+                    // Reject sold-out or missing products.
+                    if (product == null || !product.isAvailable()) {
+
+                        Toast.makeText(
+                                this,
+                                "Sorry, this item is sold out",
+                                Toast.LENGTH_SHORT).show();
+
+                        return;
+                    }
+
+                    // Product is available. Add it to the cart.
+                    addToCart();
+                });
+    }
+
     private void updateMilkSpinnerLabels() {
         ArrayAdapter<String> milkAdapter = new ArrayAdapter<>(
                 this,
@@ -236,7 +313,7 @@ public class CustomizationActivity extends AppCompatActivity {
     }
 
     private void addToCart() {
-        String size = "Standard";
+        String size = Cart.NOT_APPLICABLE;
         String milk = "";
         List<String> selectedOptions = new ArrayList<>();
         if (hasOption("size")) {
@@ -269,7 +346,7 @@ public class CustomizationActivity extends AppCompatActivity {
         }
 
         Session.claimCartFor(customerId);
-        Cart.getInstance().add(itemId, itemName, getItemPrice(), size, milk, extraShots);
+        Cart.getInstance().add(itemId, itemName, getItemPrice(), size, milk, hasOption("shots") ? extraShots : 0);
         Toast.makeText(this, itemName + " added to cart", Toast.LENGTH_SHORT).show();
         startActivity(new Intent(this, CheckoutActivity.class));
     }
