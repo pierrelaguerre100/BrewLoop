@@ -11,36 +11,70 @@ import java.util.Locale;
 import com.google.firebase.auth.FirebaseUser;
 
 /**
- * Fills the menu list with one row per {@link MenuProduct}. Sold-out items
- * are grayed out and cannot be selected.
+ * Displays menu products in a RecyclerView for customers.
+ *
+ * <p>Each row displays a product's name, description, price, and image.
+ * Customers can save available products to their favorites. Products that
+ * are sold out or do not have a valid Firebase item ID are displayed as
+ * unavailable and cannot be selected.</p>
  */
 public class MenuAdapter extends RecyclerView.Adapter<MenuAdapter.Holder> {
 
-    /** Called when the customer taps an available item. */
+    /**
+     * Defines the callback for opening a menu product selected by the customer.
+     */
     public interface OnItemClick {
+
+        /**
+         * Handles a customer selecting a menu product.
+         *
+         * @param item the selected menu product
+         */
         void onClick(MenuProduct item);
     }
 
+    /** List of products displayed by the adapter. */
     private final List<MenuProduct> items;
+
+    /** Callback for opening a selected menu product. */
     private final OnItemClick listener;
+
+    /** Callback for refreshing the favorites list after a favorite is changed. */
     private final Runnable favoriteChanged;
 
-
     /**
-     * @param items    the items to show
-     * @param listener called when an available item is tapped
+     * Creates a menu adapter with the provided products and selection callback.
+     *
+     * <p>This constructor uses an empty callback for favorite changes.</p>
+     *
+     * @param items the products to display
+     * @param listener callback invoked when an available product is selected
      */
     public MenuAdapter(List<MenuProduct> items, OnItemClick listener) {
         this(items, listener, () -> {});
     }
 
-    /** Optional callback refreshes the Favorites list after a heart is toggled. */
+    /**
+     * Creates a menu adapter with product selection and favorite change callbacks.
+     *
+     * @param items the products to display
+     * @param listener callback invoked when an available product is selected
+     * @param favoriteChanged callback invoked after a product is added to
+     *                        or removed from favorites
+     */
     public MenuAdapter(List<MenuProduct> items, OnItemClick listener, Runnable favoriteChanged) {
         this.items = items;
         this.listener = listener;
         this.favoriteChanged = favoriteChanged;
     }
 
+    /**
+     * Creates a ViewHolder for a menu product row.
+     *
+     * @param parent the RecyclerView that will contain the new view
+     * @param viewType the type of view to create
+     * @return a new Holder containing the inflated menu row layout
+     */
     @NonNull
     @Override
     public Holder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
@@ -49,6 +83,18 @@ public class MenuAdapter extends RecyclerView.Adapter<MenuAdapter.Holder> {
         return new Holder(view);
     }
 
+    /**
+     * Binds product information and customer interactions to a menu row.
+     *
+     * <p>Displays the product name, description, price, and image.
+     * Configures the favorite button for signed-in customers with valid
+     * Firebase product IDs. Products that are sold out or do not have
+     * a valid Firebase item ID are displayed as unavailable and cannot
+     * be selected.</p>
+     *
+     * @param holder the ViewHolder containing the views to update
+     * @param position the position of the product in the adapter's data list
+     */
     @Override
     public void onBindViewHolder(@NonNull Holder holder, int position) {
         MenuProduct item = items.get(position);
@@ -138,20 +184,47 @@ public class MenuAdapter extends RecyclerView.Adapter<MenuAdapter.Holder> {
         }
     }
 
+    /**
+     * Returns the number of products in the adapter's data list.
+     *
+     * @return the total number of menu products
+     */
     @Override
     public int getItemCount() {
         return items.size();
     }
 
-    /** Holds the views of one menu row. */
+    /**
+     * Holds references to the views displayed in an individual menu row.
+     *
+     * <p>RecyclerView reuses these holders to efficiently display menu products
+     * while customers scroll through the list.</p>
+     */
     static class Holder extends RecyclerView.ViewHolder {
+
+        /** TextView displaying the product name. */
         final TextView name;
+
+        /** TextView displaying the product description. */
         final TextView description;
+
+        /** TextView displaying the product price. */
         final TextView price;
+
+        /** TextView displaying the sold-out status when a product is unavailable. */
         final TextView soldOut;
+
+        /** ImageView used to add or remove the product from favorites. */
         final android.widget.ImageView favorite;
+
+        /** ImageView displaying the product image. */
         final android.widget.ImageView image;
 
+        /**
+         * Initializes the view references for a menu product row.
+         *
+         * @param view the inflated menu row layout
+         */
         Holder(View view) {
             super(view);
             name = view.findViewById(R.id.itemName);

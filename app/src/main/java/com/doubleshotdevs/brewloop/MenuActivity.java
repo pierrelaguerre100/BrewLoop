@@ -14,7 +14,6 @@ import com.google.firebase.FirebaseApp;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
-import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ValueEventListener;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -23,26 +22,68 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Shows the shop menu to customers. Items are read live from the
- * "MenuItems" node in Firebase and can be filtered by category.
+ * Displays the customer menu and allows customers to browse products by category.
+ *
+ * <p>Menu products are loaded in real time from the Firebase Realtime Database
+ * {@code MenuItems} node. Customers can select category tabs to filter products
+ * and open individual products to view or customize them.</p>
+ *
+ * <p>If Firebase is not configured, the activity displays a sample menu instead.</p>
  */
 public class MenuActivity extends AppCompatActivity {
 
+    /** Intent extra used to open the menu with the Featured category selected. */
     public static final String EXTRA_OPEN_FEATURED = "open_featured";
+
+    /** Category name representing all featured menu items. */
     private static final String FEATURED_CATEGORY = "Featured";
+
+    /** Category name used for products specifically listed as featured drinks. */
     private static final String FEATURED_DRINKS_CATEGORY = "Featured Drinks";
+
+    /** Complete list of products loaded from Firebase or the preview menu. */
     private final List<MenuProduct> allItems = new ArrayList<>();
+
+    /** Products currently displayed after applying the selected category filter. */
     private final List<MenuProduct> shownItems = new ArrayList<>();
+
+    /** Adapter responsible for displaying menu products in the RecyclerView. */
     private MenuAdapter adapter;
+
+    /** Tab layout containing the available menu categories. */
     private TabLayout tabs;
+
+    /** Image displayed in the selected category header. */
     private ImageView categoryImage;
+
+    /** Title displayed in the selected category header. */
     private TextView categoryTitle;
+
+    /** Subtitle displayed below the selected category title. */
     private TextView categorySubtitle;
+
+    /** Firebase reference to the menu products node. */
     private DatabaseReference menuRef;
+
+    /** Listener used to receive real-time menu updates from Firebase. */
     private ValueEventListener menuListener;
+
+    /** Name of the category currently selected by the customer. */
     private String selectedCategory;
+
+    /** Prevents category selection callbacks while tabs are being rebuilt. */
     private boolean rebuildingTabs = false;
 
+    /**
+     * Initializes the customer menu screen, its category navigation, and product list.
+     *
+     * <p>Checks that a customer is signed in, configures the RecyclerView and
+     * category tabs, and listens for menu changes from Firebase. If Firebase
+     * is unavailable, a sample menu is displayed.</p>
+     *
+     * @param savedInstanceState previously saved activity state, or {@code null}
+     *                           when the activity is created for the first time
+     */
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -115,11 +156,13 @@ public class MenuActivity extends AppCompatActivity {
     }
 
     /**
-     * Refreshes favorite icons when returning from another customer screen.
+     * Refreshes the menu adapter when the activity returns to the foreground.
+     *
+     * <p>This helps update information such as favorite icons after the customer
+     * returns from another screen.</p>
      */
     @Override
     protected void onResume() {
-
         super.onResume();
 
         if (adapter != null) {
@@ -127,7 +170,12 @@ public class MenuActivity extends AppCompatActivity {
         }
     }
 
-    /** Supplies sample products so the app remains usable without private Firebase credentials. */
+    /**
+     * Populates the menu with sample products when Firebase is unavailable.
+     *
+     * <p>This allows the menu interface to remain usable during preview or
+     * development without a Firebase configuration.</p>
+     */
     private void showPreviewMenu() {
         allItems.clear();
         allItems.add(new MenuProduct("Espresso", "Coffee", "Bold, rich, and freshly pulled", 3.00, true, true));
@@ -145,7 +193,12 @@ public class MenuActivity extends AppCompatActivity {
                 Toast.LENGTH_LONG).show();
     }
 
-    /** Rebuilds the category tabs from the categories found in the data. */
+    /**
+     * Rebuilds the category tabs using the categories found in the current menu.
+     *
+     * <p>The Featured and Featured Drinks tabs are added separately to avoid
+     * duplicate tabs when those categories are also present in Firebase.</p>
+     */
     private void rebuildTabs() {
         Set<String> categories = new LinkedHashSet<>();
 
@@ -187,7 +240,13 @@ public class MenuActivity extends AppCompatActivity {
         rebuildingTabs = false;
     }
 
-    /** Shows the items for the selected visual category. */
+    /**
+     * Filters the menu products according to the currently selected category.
+     *
+     * <p>The Featured category displays all products, while Featured Drinks
+     * displays only products assigned to that category. Other tabs display
+     * products matching their category name.</p>
+     */
     private void applyFilter() {
         shownItems.clear();
 
@@ -214,7 +273,13 @@ public class MenuActivity extends AppCompatActivity {
         adapter.notifyDataSetChanged();
     }
 
-    /** Keeps the category card aligned with the active tab. */
+    /**
+     * Updates the category header title, subtitle, and image.
+     *
+     * <p>The displayed image is selected according to the category name.
+     * Milk categories use the milk image, tea categories use the tea image,
+     * and all other categories use the coffee image.</p>
+     */
     private void updateCategoryHeader() {
         String category = selectedCategory == null ? "Hot Drinks" : selectedCategory;
         String normalized = category.toLowerCase(Locale.US);
@@ -229,6 +294,12 @@ public class MenuActivity extends AppCompatActivity {
         }
     }
 
+    /**
+     * Removes the Firebase menu listener when the activity is destroyed.
+     *
+     * <p>Removing the listener prevents unnecessary database callbacks after
+     * the customer leaves the menu screen.</p>
+     */
     @Override
     protected void onDestroy() {
         super.onDestroy();
