@@ -16,40 +16,57 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Shows one row per {@link MenuProduct} for the manager, with its availability
- * and Edit and Delete buttons.
+ * Displays menu products in the manager's menu list.
+ *
+ * <p>Each row shows the product image, name, price, and availability.
+ * Managers can edit product information or change a product's
+ * availability between available and sold out.</p>
+ *
+ * <p>Product images are loaded from local drawable resources when
+ * available, or from a remote image URL using Glide.</p>
  */
 public class ManagerMenuAdapter extends RecyclerView.Adapter<ManagerMenuAdapter.Holder> {
 
     /**
-     * Called when the manager taps Edit or Delete on a row.
+     * Defines callbacks for actions performed on a manager menu item.
      */
     public interface ManagerItemClick {
         /**
-         * @param item the product to edit
+         * Called when the manager chooses to edit a product.
+         *
+         * @param item the product selected for editing
          */
         void onEdit(MenuProduct item);
 
         /**
-         * @param item the product to delete
+         * Called when the manager changes a product's availability.
+         *
+         * @param item the product whose availability will be changed
          */
         void onDelete(MenuProduct item);
     }
-
+    /** Menu products displayed by this adapter. */
     private final List<MenuProduct> items;
+    /** Listener that handles manager actions on individual products. */
     private final ManagerItemClick listener;
 
     /**
-     * Creates the adapter.
+     * Creates the manager menu adapter.
      *
-     * @param items    the products to show
-     * @param listener called when the manager taps Edit or Delete
+     * @param items the list of menu products to display
+     * @param listener callback handler for editing products and changing availability
      */
     public ManagerMenuAdapter(List<MenuProduct> items, ManagerItemClick listener) {
         this.items = items;
         this.listener = listener;
     }
-
+    /**
+     * Creates a ViewHolder for a manager menu row.
+     *
+     * @param parent the parent ViewGroup that will contain the row
+     * @param viewType the type of view to create
+     * @return a new Holder containing the manager menu row views
+     */
     @NonNull
     @Override
     public Holder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
@@ -58,7 +75,17 @@ public class ManagerMenuAdapter extends RecyclerView.Adapter<ManagerMenuAdapter.
 
         return new Holder(view);
     }
-
+    /**
+     * Binds a menu product's information to the specified row.
+     *
+     * <p>Displays the product image, name, price, and availability.
+     * Uses a local drawable when a matching image name exists,
+     * otherwise attempts to load the image from its remote URL.
+     * Configures the Edit and availability buttons with their callbacks.</p>
+     *
+     * @param holder the ViewHolder whose views will be updated
+     * @param position the position of the product in the adapter list
+     */
     @Override
     public void onBindViewHolder(@NonNull Holder holder, int position) {
         MenuProduct item = items.get(position);
@@ -139,25 +166,43 @@ public class ManagerMenuAdapter extends RecyclerView.Adapter<ManagerMenuAdapter.
         holder.deleteButton.setOnClickListener(v ->
                 listener.onDelete(item));
     }
-
+    /**
+     * Returns the number of menu products displayed by the adapter.
+     *
+     * @return the total number of products in the list
+     */
     @Override
     public int getItemCount() {
         return items.size();
     }
 
     /**
-     * Holds the views of one manager menu row.
+     * Holds references to the views used to display one manager menu row.
+     *
+     * <p>Includes the product image, name, description, price,
+     * availability status, and manager action buttons.</p>
      */
     static class Holder extends RecyclerView.ViewHolder {
 
+        /** Product name. */
         TextView name;
+        /** Product description. */
         TextView description;
+        /** Product price. */
         TextView price;
+        /** Current product availability status. */
         TextView availability;
+        /** Button used to edit the product. */
         Button editButton;
+        /** Button used to change product availability. */
         Button deleteButton;
+        /** Product image displayed in the row. */
         ImageView image;
-
+        /**
+         * Initializes the views belonging to a manager menu row.
+         *
+         * @param view the inflated layout for the menu row
+         */
         Holder(View view) {
             super(view);
 
