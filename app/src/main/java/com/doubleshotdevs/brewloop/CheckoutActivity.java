@@ -120,7 +120,7 @@ public class CheckoutActivity extends AppCompatActivity {
                 row.setLayoutParams(rowParams);
 
                 ImageView image = new ImageView(this);
-                image.setLayoutParams(new LinearLayout.LayoutParams(76, 76));
+                image.setLayoutParams(new LinearLayout.LayoutParams(200, 200));
                 image.setScaleType(ImageView.ScaleType.CENTER_CROP);
                 String lowerName = item.getName().toLowerCase(Locale.US);
                 image.setImageResource(lowerName.contains("tea") ? R.drawable.pdf_artwork_4
@@ -145,6 +145,8 @@ public class CheckoutActivity extends AppCompatActivity {
                 Button minus = new Button(this);
                 minus.setText("-");
                 minus.setTextSize(16);
+                minus.setLayoutParams(new LinearLayout.LayoutParams(100, 120));
+                minus.setPadding(0, 0, 0, 0);
                 minus.setTextColor(getColor(R.color.menu_text_primary));
                 minus.setBackgroundTintList(android.content.res.ColorStateList.valueOf(getColor(R.color.menu_surface_highlight)));
                 minus.setOnClickListener(v -> {
@@ -170,6 +172,8 @@ public class CheckoutActivity extends AppCompatActivity {
                 Button plus = new Button(this);
                 plus.setText("+");
                 plus.setTextSize(16);
+                plus.setLayoutParams(new LinearLayout.LayoutParams(100, 120));
+                plus.setPadding(0, 0, 0, 0);
                 plus.setTextColor(getColor(R.color.menu_text_primary));
                 plus.setBackgroundTintList(android.content.res.ColorStateList.valueOf(getColor(R.color.menu_surface_highlight)));
                 plus.setOnClickListener(v -> {
@@ -180,7 +184,9 @@ public class CheckoutActivity extends AppCompatActivity {
 
                 Button remove = new Button(this);
                 remove.setText("Remove");
-                remove.setTextSize(11);
+                remove.setTextSize(10);
+                remove.setLayoutParams(new LinearLayout.LayoutParams(180, 120));
+                remove.setPadding(0, 0, 0, 0);
                 remove.setTextColor(getColor(R.color.menu_text_primary));
                 remove.setBackgroundTintList(android.content.res.ColorStateList.valueOf(getColor(R.color.menu_surface)));
                 remove.setOnClickListener(v -> {

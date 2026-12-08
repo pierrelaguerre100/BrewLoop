@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Scrollable, read-only customer order tracking screen. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fillViewport="true"
     android:background="#F6F1EB">
 
+    <!-- Arrange tracking content vertically with space around the edges. -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -20,7 +22,7 @@
             android:textStyle="bold"
             android:textColor="#86593F" />
 
-        <!-- Order ID -->
+        <!-- Shows the selected Firebase order ID. -->
         <TextView
             android:id="@+id/textTrackingOrderId"
             android:layout_width="match_parent"
@@ -31,7 +33,7 @@
             android:textStyle="bold"
             android:textColor="#302016" />
 
-        <!-- Current status label -->
+        <!-- Label introducing the current status. -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -41,7 +43,7 @@
             android:textStyle="bold"
             android:textColor="#956240" />
 
-        <!-- Current order status -->
+        <!-- Displays the latest order status from Firebase. -->
         <TextView
             android:id="@+id/textTrackingStatus"
             android:layout_width="match_parent"
@@ -52,14 +54,14 @@
             android:textStyle="bold"
             android:textColor="#275C4A" />
 
-        <!-- Pickup time and total price -->
+        <!-- Horizontal row for the pickup and total cards. -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
             android:orientation="horizontal">
 
-            <!-- Pickup time card -->
+            <!-- Pickup card uses equal layout weight to share the row. -->
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -69,6 +71,7 @@
                 android:padding="16dp"
                 android:background="@drawable/staff_summary_card">
 
+                <!-- Label for the scheduled pickup. -->
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -76,6 +79,7 @@
                     android:textSize="11sp"
                     android:textColor="#755F52" />
 
+                <!-- Displays the formatted pickup date and time. -->
                 <TextView
                     android:id="@+id/textTrackingPickup"
                     android:layout_width="match_parent"
@@ -88,12 +92,12 @@
 
             </LinearLayout>
 
-            <!-- Space between the cards -->
+            <!-- Space between the two summary cards -->
             <Space
                 android:layout_width="12dp"
                 android:layout_height="1dp" />
 
-            <!-- Order total card -->
+            <!-- Total card shares the available row width. -->
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -103,6 +107,7 @@
                 android:padding="16dp"
                 android:background="@drawable/staff_summary_card">
 
+                <!-- Label for the saved total. -->
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -110,6 +115,7 @@
                     android:textSize="11sp"
                     android:textColor="#755F52" />
 
+                <!-- Displays the final total from the order record. -->
                 <TextView
                     android:id="@+id/textTrackingTotal"
                     android:layout_width="match_parent"
@@ -141,6 +147,7 @@
             android:layout_marginTop="14dp"
             android:orientation="vertical">
 
+            <!-- Step 1: order received. -->
             <TextView
                 android:id="@+id/textStepReceived"
                 android:layout_width="match_parent"
@@ -150,6 +157,7 @@
                 android:textSize="17sp"
                 android:textColor="#83786F" />
 
+            <!-- Step 2: order being prepared. -->
             <TextView
                 android:id="@+id/textStepPreparing"
                 android:layout_width="match_parent"
@@ -160,6 +168,7 @@
                 android:textSize="17sp"
                 android:textColor="#83786F" />
 
+            <!-- Step 3: order ready for pickup. -->
             <TextView
                 android:id="@+id/textStepReady"
                 android:layout_width="match_parent"
@@ -170,6 +179,7 @@
                 android:textSize="17sp"
                 android:textColor="#83786F" />
 
+            <!-- Step 4: order completed. -->
             <TextView
                 android:id="@+id/textStepCompleted"
                 android:layout_width="match_parent"
@@ -182,7 +192,7 @@
 
         </LinearLayout>
 
-        <!-- Firebase message -->
+        <!-- Displays loading, live update, ready, completion, or error messages. -->
         <TextView
             android:id="@+id/textTrackingMessage"
             android:layout_width="match_parent"
@@ -192,7 +202,7 @@
             android:textSize="14sp"
             android:textColor="#725F51" />
 
-        <!-- Back to Home button -->
+        <!-- Returns to My Active Orders -->
         <Button
             android:id="@+id/buttonBackMyActiveOrders"
             android:layout_width="match_parent"

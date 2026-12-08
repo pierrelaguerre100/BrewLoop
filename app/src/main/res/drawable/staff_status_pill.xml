@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Rounded background used behind the order status text. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
+    <!-- Default brown fill; the adapter can tint it for each status. -->
     <solid android:color="#695A4D" />
+    <!-- Large corner radius gives the badge its pill shape. -->
     <corners android:radius="30dp" />
 </shape>

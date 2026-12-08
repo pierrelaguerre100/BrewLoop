@@ -30,7 +30,6 @@ public class MenuActivity extends AppCompatActivity {
 
     public static final String EXTRA_OPEN_FEATURED = "open_featured";
     private static final String FEATURED_CATEGORY = "Featured";
-    private static final String FEATURED_DRINKS_CATEGORY = "Featured Drinks";
     private final List<MenuProduct> allItems = new ArrayList<>();
     private final List<MenuProduct> shownItems = new ArrayList<>();
     private MenuAdapter adapter;
@@ -169,14 +168,9 @@ public class MenuActivity extends AppCompatActivity {
                 tabs.newTab().setText(FEATURED_CATEGORY),
                 FEATURED_CATEGORY.equals(selectedCategory)
         );
-        tabs.addTab(
-                tabs.newTab().setText(FEATURED_DRINKS_CATEGORY),
-                FEATURED_DRINKS_CATEGORY.equals(selectedCategory)
-        );
 
         for (String category : categories) {
-            if (FEATURED_CATEGORY.equalsIgnoreCase(category)
-                    || FEATURED_DRINKS_CATEGORY.equalsIgnoreCase(category)) {
+            if (FEATURED_CATEGORY.equalsIgnoreCase(category)) {
                 continue;
             }
 
@@ -194,17 +188,14 @@ public class MenuActivity extends AppCompatActivity {
         if (FEATURED_CATEGORY.equals(selectedCategory)) {
             shownItems.addAll(allItems);
 
-        } else if (FEATURED_DRINKS_CATEGORY.equals(selectedCategory)) {
-            for (MenuProduct item : allItems) {
-                if (FEATURED_DRINKS_CATEGORY.equals(item.getCategory())) {
-                    shownItems.add(item);
-                }
-            }
-
         } else {
+
+            // Display products in the selected category.
             for (MenuProduct item : allItems) {
+
                 if (selectedCategory != null
                         && selectedCategory.equals(item.getCategory())) {
+
                     shownItems.add(item);
                 }
             }
