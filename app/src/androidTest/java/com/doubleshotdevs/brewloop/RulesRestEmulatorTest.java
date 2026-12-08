@@ -308,7 +308,8 @@ public class RulesRestEmulatorTest {
     private static String orderJson(String orderId, String uid, double total, int points,
                                     boolean rewardApplied) {
         return "{\"orderID\":" + JSONObject.quote(orderId) + ",\"userID\":"
-                + JSONObject.quote(uid) + ",\"status\":\"Received\",\"pickupTime\":\"09:30\","
+                + JSONObject.quote(uid) + ",\"status\":\"Received\",\"pickupDate\":\"2026-12-08\","
+                + "\"pickupTime\":\"09:30\","
                 + "\"totalPrice\":" + total + ",\"pointsEarned\":" + points
                 + ",\"rewardApplied\":" + rewardApplied + ",\"pointsAwarded\":false}";
     }

@@ -1,7 +1,6 @@
 package com.doubleshotdevs.brewloop;
 
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
@@ -11,53 +10,61 @@ import com.google.firebase.database.ValueEventListener;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Locale;
 
 
+/**
+ * Helper methods for the loyalty rewards.
+ * It works out the points for an order, the reward discount,
+ * and gives the points to the customer when an order is completed.
+ */
 public class RewardsHelper {
 
+    /** The customer gets 1 point for every whole dollar of the total. */
     public static final int POINTS_PER_DOLLAR = 1;
 
+    /** The points needed to use one reward. */
     public static final int POINTS_FOR_FREE_DRINK = 50;
 
+    /** The most a reward can take off an order, in dollars. */
     public static final double MAX_REWARD_VALUE = 5.00;
 
-    private static final List<String> NON_DRINK_CATEGORIES = Arrays.asList(
-            "pastry", "pastries", "food", "snack", "snacks", "bakery", "dessert", "desserts");
 
+    /** Tells the screen if the points were given and shows a message. */
     public interface AwardCallback {
         void onAwardFinished(boolean awarded, @NonNull String message);
 
     }
 
     /**
-     * Whole pre tex dollars become points
-     * @param totalPrice
-     * @return
+     * Works out the points for an order.
+     * One point for each whole dollar of the final total with tax, rounded down.
+     *
+     * @param totalPrice the saved total of the order, with tax
+     * @return the points the customer earns
      */
     public static int calculatePoints(double totalPrice) {
-        return (int) (totalPrice * POINTS_PER_DOLLAR);
+        return (int) Math.floor(totalPrice * POINTS_PER_DOLLAR);
+    }
+
+
+    /**
+     * Works out how much a reward takes off.
+     * It is the price of the item, but never more than $5.
+     *
+     * @param itemPrice the price of the item
+     * @return the discount in dollars
+     */
+    public static double rewardDiscount(double itemPrice) {
+        return Math.min(itemPrice, MAX_REWARD_VALUE);
     }
 
     /**
-     * A free drink is worth the drink price
+     * Gives the points of one completed order to the customer.
+     * The points are given only one time for each order.
      *
-     * @param drinkPrice
-     * @return
+     * @param orderID the id of the order
+     * @param callback called when it is finished
      */
-    public static double rewardDiscount(double drinkPrice) {
-        return Math.min(drinkPrice, MAX_REWARD_VALUE);
-    }
-
-    public static boolean isEligibleDrink(@Nullable String category) {
-        if(category == null) {
-            return true;
-        }
-        return !NON_DRINK_CATEGORIES.contains(category.trim().toLowerCase(Locale.US));
-    }
-
     public static void awardPoints(String orderID, @NonNull AwardCallback callback) {
         DatabaseReference root = FirebaseAccess.database().getReference();
         root.child(FirebaseNodes.ORDERS).child(orderID)
@@ -74,7 +81,7 @@ public class RewardsHelper {
                             return;
                         }
                         if (order.pointsAwarded) {
-                            callback.onAwardFinished(false, "Points were already given for this order.");
+                            callback.onAwardFinished(true, "Points already awarded.");
                             return;
                         }
                         int points = calculatePoints(order.totalPrice);
@@ -94,7 +101,18 @@ public class RewardsHelper {
                             if (task.isSuccessful()) {
                                 callback.onAwardFinished(true, points + " points awarded.");
                             } else {
-                                callback.onAwardFinished(false, "Could not award points.");
+                                root.child(FirebaseNodes.ORDERS).child(orderID).get()
+                                        .addOnCompleteListener(check -> {
+                                            if (check.isSuccessful() && Boolean.TRUE.equals(
+                                                    check.getResult().child("pointsAwarded")
+                                                            .getValue(Boolean.class))) {
+                                                callback.onAwardFinished(true, "Points already awarded.");
+                                            } else {
+                                                callback.onAwardFinished(false, "Could not award points.");
+                                            }
+                                        });
+
+
                             }
                         });
                     }
@@ -106,6 +124,11 @@ public class RewardsHelper {
                 });
     }
 
+    /**
+     * Gives the points for every completed order that did not get its points yet.
+     *
+     * @param callback called when it is finished
+     */
     public static void awardPendingPoints(@NonNull AwardCallback callback) {
         FirebaseAccess.database().getReference(FirebaseNodes.ORDERS)
                 .addListenerForSingleValueEvent(new ValueEventListener() {

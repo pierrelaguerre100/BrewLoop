@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Holds the items the customer has chosen, shared by the menu and checkout screens.
+ * Singleton class holding the items chosen by the customer, shared across menu and checkout screens.
  */
 public class Cart {
 
@@ -16,13 +16,13 @@ public class Cart {
 
     private Cart() { }
 
-    /** @return the one shared cart */
+    /** @return the single shared Cart instance */
     public static Cart getInstance() {
         return INSTANCE;
     }
 
     /**
-     * Adds an item with no options, such as a pastry.
+     * Adds a standard item with no customization options, such as a pastry.
      *
      * @param itemId Firebase key of the menu item
      * @param name   display name
@@ -33,15 +33,15 @@ public class Cart {
     }
 
     /**
-     * Adds a customized item, or increases the quantity if the same item with
+     * Adds a customized item, or increases its quantity if an identical item with
      * the same options is already in the cart.
      *
      * @param itemId     Firebase key of the menu item
      * @param name       display name
-     * @param unitPrice  price of one unit including the options
+     * @param unitPrice  price of one unit including selected options
      * @param size       chosen size
-     * @param milkType   chosen milk
-     * @param extraShots number of extra shots
+     * @param milkType   chosen milk type
+     * @param extraShots number of extra espresso shots
      */
     public void add(String itemId, String name, double unitPrice, String size,
                     String milkType, int extraShots) {
@@ -63,12 +63,12 @@ public class Cart {
 
     }
 
-    /** @return the cart lines */
+    /** @return list of cart items */
     public List<CartItem> getItems() {
         return items;
     }
 
-    /** @return the total of all lines before any reward */
+    /** @return total price of all cart items before any reward discounts */
     public double getTotal() {
         double total = 0;
 
@@ -79,15 +79,15 @@ public class Cart {
         return total;
     }
 
-    /** Empties the cart after an order is placed. */
+    /** Clears all items from the cart. */
     public void clear() {
         items.clear();
     }
 
     /**
-     * Removes the line at the given position, if it exists.
+     * Removes the cart line at the specified position, if valid.
      *
-     * @param position index of the line to remove
+     * @param position index of the item line to remove
      */
     public void remove(int position) {
         if (position >= 0 && position < items.size()) {

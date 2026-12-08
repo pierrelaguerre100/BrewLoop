@@ -24,7 +24,10 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
-/** Lets the customer choose options supported by the selected menu item. */
+/**
+ * Activity that lets the customer customize a selected menu item (choosing size, milk, and extra shots)
+ * and calculate dynamic pricing before adding it to the cart.
+ */
 public class CustomizationActivity extends AppCompatActivity {
     public static final String EXTRA_ITEM_ID = "item_id";
     public static final String EXTRA_ITEM_NAME = "item_name";
@@ -48,6 +51,12 @@ public class CustomizationActivity extends AppCompatActivity {
     private boolean customizable;
     private List<String> options;
 
+    /**
+     * Initializes the customization screen, binds UI views, retrieves extras intent data,
+     * sets up listeners, and loads customization prices.
+     *
+     * @param savedInstanceState saved instance state bundle
+     */
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -127,7 +136,7 @@ public class CustomizationActivity extends AppCompatActivity {
     }
 
     /**
-     * Checks the current availability of a product before adding it to the cart.
+     * Checks the current availability of a product in Firebase before adding it to the cart.
      */
     private void checkAvailabilityAndAdd() {
 
@@ -202,6 +211,7 @@ public class CustomizationActivity extends AppCompatActivity {
                 });
     }
 
+    /** Updates milk spinner adapter item labels with current prices. */
     private void updateMilkSpinnerLabels() {
         ArrayAdapter<String> milkAdapter = new ArrayAdapter<>(
                 this,
@@ -221,6 +231,8 @@ public class CustomizationActivity extends AppCompatActivity {
 
         milkOptions.setAdapter(milkAdapter);
     }
+
+    /** Loads item-specific customization prices from Firebase. */
     private void loadCustomizationPrices() {
 
         if (itemId == null || itemId.isEmpty()) {
@@ -274,10 +286,23 @@ public class CustomizationActivity extends AppCompatActivity {
                     }
                 });
     }
+
+    /**
+     * Checks whether the item supports a specific option.
+     *
+     * @param option option name to check
+     * @return true if supported
+     */
     private boolean hasOption(String option) { return options != null && options.contains(option); }
 
+    /** Updates the displayed extra shot count. */
     private void updateShotCount() { shotCountView.setText(String.valueOf(extraShots)); }
 
+    /**
+     * Calculates the total price including base price and selected options.
+     *
+     * @return calculated item price
+     */
     private double getItemPrice() {
         double sizeExtra = 0.0;
 
@@ -308,10 +333,12 @@ public class CustomizationActivity extends AppCompatActivity {
         return basePrice + sizeExtra + milkExtra + shotExtra;
     }
 
+    /** Updates the price view text with the current calculated price. */
     private void updatePrice() {
         if (priceView != null) priceView.setText(String.format(Locale.US, "$%.2f", getItemPrice()));
     }
 
+    /** Adds the customized item to the cart and navigates to checkout. */
     private void addToCart() {
         String size = Cart.NOT_APPLICABLE;
         String milk = "";

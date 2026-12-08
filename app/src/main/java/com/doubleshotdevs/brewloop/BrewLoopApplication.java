@@ -3,14 +3,14 @@ package com.doubleshotdevs.brewloop;
 import android.app.Application;
 
 /**
- * Application entry point. Configures Firebase before any activity can use it.
+ * Custom Application class for BrewLoop. Configures Firebase environment and database access
+ * upon app startup.
  */
 public class BrewLoopApplication extends Application {
 
     /**
-     * Selects the Firebase backend for this build variant, then keeps the configured
-     * database instance. In the {@code emulator} variant this routes Authentication and
-     * Realtime Database to the local emulators before any Firebase call is made.
+     * Selects the Firebase backend for this build variant and initializes the database instance.
+     * In the {@code emulator} variant, this routes Authentication and Realtime Database to local emulators.
      */
     @Override
     public void onCreate() {

@@ -26,7 +26,10 @@ import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.ValueEventListener;
 
-/** Cart screen with pickup date/time validation before order submission. */
+/**
+ * Activity representing the checkout cart screen. Handles cart line item management,
+ * reward points redemption, tax rate loading, pickup date/time validation, and order submission.
+ */
 public class CheckoutActivity extends AppCompatActivity {
     public static final int OPEN_HOUR = 7;
     public static final int CLOSE_HOUR = 18;
@@ -42,6 +45,12 @@ public class CheckoutActivity extends AppCompatActivity {
     private boolean submitting;
     private CheckBox rewardCheckbox;
 
+    /**
+     * Initializes the checkout screen, validates session, binds UI views, loads points and tax rates,
+     * and sets up button click listeners.
+     *
+     * @param savedInstanceState saved instance state bundle
+     */
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -93,6 +102,7 @@ public class CheckoutActivity extends AppCompatActivity {
         renderCart();
     }
 
+    /** Reloads points balance and cart view when activity resumes. */
     @Override
     protected void onResume() {
         super.onResume();
@@ -102,6 +112,7 @@ public class CheckoutActivity extends AppCompatActivity {
         }
     }
 
+    /** Renders the cart items list, subtotal, reward discounts, taxes, and total price. */
     private void renderCart() {
         LinearLayout cartItems = findViewById(R.id.cartItems);
         cartItems.removeAllViews();
@@ -224,25 +235,40 @@ public class CheckoutActivity extends AppCompatActivity {
             cartItems.addView(empty, 0);
         }
     }
+    private int balanceRequest;
+
+    /** Loads customer points balance from Firebase to check reward eligibility. */
     private void loadPointsBalance() {
+        final int request = ++balanceRequest;
+        rewardCheckbox.setVisibility(View.GONE);
+        rewardCheckbox.setChecked(false);
         FirebaseAccess.userProfile(FirebaseAccess.database(), customerId)
                 .child("pointsBalance")
                 .addListenerForSingleValueEvent(new ValueEventListener() {
                     @Override
                     public void onDataChange(@NonNull DataSnapshot snapshot) {
+                        if (request != balanceRequest || submitting || isFinishing() || isDestroyed())
+                            return;
                         Integer balance = snapshot.getValue(Integer.class);
-                        if (balance != null && balance >= RewardsHelper.POINTS_FOR_FREE_DRINK) {
-                            rewardCheckbox.setVisibility(View.VISIBLE);
-                        }
+                        boolean eligible = balance != null
+                                && balance >= RewardsHelper.POINTS_FOR_FREE_DRINK;
+                        rewardCheckbox.setVisibility(eligible ? View.VISIBLE : View.GONE);
+                        if (!eligible) rewardCheckbox.setChecked(false);
                     }
 
                     @Override
-                    public void onCancelled(@NonNull DatabaseError error) { }
+                    public void onCancelled(@NonNull DatabaseError error) {
+                        if (request != balanceRequest || submitting || isFinishing() || isDestroyed())
+                            return;
+                        rewardCheckbox.setChecked(false);
+                        rewardCheckbox.setVisibility(View.GONE);
+                    }
                 });
     }
 
     private Double taxRate;
 
+    /** Loads current tax rate settings from Firebase. */
     private void loadTaxRate() {
         FirebaseAccess.node(FirebaseNodes.SETTINGS).child("taxRate")
                 .addListenerForSingleValueEvent(new ValueEventListener() {
@@ -258,7 +284,11 @@ public class CheckoutActivity extends AppCompatActivity {
                 });
     }
 
-
+    /**
+     * Calculates discount for free drink reward based on the most expensive cart item.
+     *
+     * @return discount amount
+     */
     private double rewardDiscountForCart() {
         double mostExpensive = 0;
         for (CartItem item : Cart.getInstance().getItems()) {
@@ -266,6 +296,8 @@ public class CheckoutActivity extends AppCompatActivity {
         }
         return RewardsHelper.rewardDiscount(mostExpensive);
     }
+
+    /** Opens DatePickerDialog to select pickup date. */
     private void chooseDate() {
         DatePickerDialog dialog = new DatePickerDialog(this, (view, year, month, day) -> {
             pickup.set(Calendar.YEAR, year);
@@ -278,6 +310,7 @@ public class CheckoutActivity extends AppCompatActivity {
         dialog.show();
     }
 
+    /** Opens TimePickerDialog to select pickup time. */
     private void chooseTime() {
         new TimePickerDialog(this, (view, hour, minute) -> {
             pickup.set(Calendar.HOUR_OF_DAY, hour);
@@ -289,6 +322,7 @@ public class CheckoutActivity extends AppCompatActivity {
         }, pickup.get(Calendar.HOUR_OF_DAY), pickup.get(Calendar.MINUTE), false).show();
     }
 
+    /** Updates date and time button text with formatted pickup values. */
     private void updatePickupLabels() {
         SimpleDateFormat dateFormat = new SimpleDateFormat("EEE, MMM d, yyyy", Locale.getDefault());
         SimpleDateFormat timeFormat = new SimpleDateFormat("h:mm a", Locale.getDefault());
@@ -296,6 +330,12 @@ public class CheckoutActivity extends AppCompatActivity {
         ((Button) findViewById(R.id.pickupTimeButton)).setText("Time: " + timeFormat.format(pickup.getTime()));
     }
 
+    /**
+     * Validates that the selected pickup time is in the future, respects lead time,
+     * and falls within store operating hours.
+     *
+     * @return true if valid
+     */
     private boolean validatePickup() {
         Calendar now = Calendar.getInstance();
         if (pickup.getTimeInMillis() <= now.getTimeInMillis()) {
@@ -317,6 +357,7 @@ public class CheckoutActivity extends AppCompatActivity {
         return true;
     }
 
+    /** Submits the order to Firebase via OrderRepository. */
     private void placeOrder() {
         if (submitting) return;
         if (Cart.getInstance().getItems().isEmpty()) {

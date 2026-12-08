@@ -76,7 +76,7 @@
                     android:id="@+id/useRewardCheckbox"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Use free drink reward (50 points)"
+                    android:text="Redeem 50 points (up to $5 on one item)"
                     android:textColor="@color/menu_accent"
                     android:visibility="gone"/>
 

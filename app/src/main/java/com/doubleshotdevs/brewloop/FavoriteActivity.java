@@ -32,10 +32,9 @@ public class FavoriteActivity extends AppCompatActivity {
     private DataSnapshot latestMenu;
 
     /**
-     * Initializes the Favorites screen, sets up the RecyclerView,
-     * and prepares the Firebase database reference.
+     * Initializes the Favorites screen, session, RecyclerView, and adapter.
      *
-     * @param savedInstanceState previously saved activity state, if available
+     * @param savedInstanceState saved instance state bundle
      */
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -120,11 +119,7 @@ public class FavoriteActivity extends AppCompatActivity {
     }
 
     /**
-     * Displays only menu products whose Firebase item IDs
-     * are saved in the current customer's Favorites.
-     *
-     * Uses actual Firebase product information instead of
-     * creating products with hardcoded values.
+     * Displays only menu items whose Firebase IDs are saved in the customer's favorites.
      */
     private void renderFavorites() {
         // Clear the previous list before rebuilding it.
@@ -156,12 +151,7 @@ public class FavoriteActivity extends AppCompatActivity {
         empty.setVisibility(items.isEmpty() ? View.VISIBLE : View.GONE);
     }
 
-    /**
-     * Removes the Firebase listener when the Favorites screen is no longer visible.
-     *
-     * Clears temporary display data to prevent unnecessary
-     * updates while preserving the customer's saved favorites.
-     */
+    /** Removes Firebase menu listeners when the activity stops. */
     @Override
     protected void onStop() {
         // Remove the Firebase listener.

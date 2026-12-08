@@ -15,10 +15,10 @@ public final class FavoriteStore {
     private final String key;
 
     /**
-     * Opens the local preferences and creates an account-specific key.
+     * Constructs a FavoriteStore for a specific customer.
      *
-     * @param context Android context used to access preferences
-     * @param uid authenticated Firebase user ID
+     * @param context context reference
+     * @param uid     customer user ID
      */
     public FavoriteStore(Context context, String uid) {
         // Open private app storage shared by customer screens.
@@ -30,9 +30,9 @@ public final class FavoriteStore {
     }
 
     /**
-     * Retrieves a separate copy of the saved product IDs.
+     * Retrieves the set of saved favorite menu item IDs.
      *
-     * @return saved IDs, or an empty set when none exist
+     * @return set of item IDs
      */
     public Set<String> getIds() {
         // Copy the stored set before returning it; callers can safely edit the copy.
@@ -42,10 +42,10 @@ public final class FavoriteStore {
     }
 
     /**
-     * Checks whether a product is saved as a favorite.
+     * Checks whether a menu item is saved in favorites.
      *
-     * @param itemId Firebase product key
-     * @return true if the ID is saved
+     * @param itemId menu item ID
+     * @return true if saved as favorite
      */
     public boolean contains(String itemId) {
         // Reject a null ID and check the saved set.
