@@ -51,7 +51,7 @@
       "$orderId": {
         ".read": "auth != null && (!data.exists() || data.child('userID').val() === auth.uid || root.child('Users').child(auth.uid).child('role').val() === 'staff' || root.child('Users').child(auth.uid).child('role').val() === 'manager')",
         ".write": "auth != null && !data.exists() && newData.child('userID').val() === auth.uid && root.child('Users').child(auth.uid).child('role').val() === 'customer'",
-        ".validate": "newData.hasChildren(['orderID', 'userID', 'status', 'pickupTime', 'totalPrice', 'pointsEarned', 'rewardApplied', 'pointsAwarded'])",
+        ".validate": "newData.hasChildren(['orderID', 'userID', 'status', 'pickupTime', 'totalPrice', 'pointsEarned', 'rewardApplied', 'pointsAwarded']) && (data.exists() || newData.hasChild('pickupDate'))",
         "orderID": {
           ".validate": "newData.val() === $orderId"
         },
@@ -102,7 +102,7 @@
           ".validate": "newData.isString()"
         },
         "itemID": {
-          ".validate": "newData.isString() && root.child('MenuItems').child(newData.val()).exists()"
+          ".validate": "newData.isString() && ((data.exists() && newData.val() === data.val()) || (!data.exists() && root.child('MenuItems').child(newData.val()).exists() && root.child('MenuItems').child(newData.val()).child('isAvailable').val() !== false))"
         },
         "size": {
           ".validate": "newData.isString() && newData.val().length <= 40"
