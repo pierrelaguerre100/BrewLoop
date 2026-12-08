@@ -21,6 +21,8 @@ import com.google.firebase.database.Query;
 import com.google.firebase.database.ValueEventListener;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 /**
  * Shows the points balance of the customer, the progress to the next reward
@@ -90,11 +92,16 @@ public class RewardsActivity extends AppCompatActivity {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
                 historyLines.clear();
+                List<PointsTransaction> transactions = new ArrayList<>();
                 for (DataSnapshot child : snapshot.getChildren()) {
                     PointsTransaction transaction = child.getValue(PointsTransaction.class);
                     if (transaction != null) {
-                        historyLines.add(0, describe(transaction));
+                        transactions.add(transaction);
                     }
+                }
+                Collections.sort(transactions, (first, second) -> compareNewestFirst(first, second));
+                for (PointsTransaction transaction : transactions) {
+                    historyLines.add(describe(transaction));
                 }
                 historyAdapter.notifyDataSetChanged();
             }
@@ -141,6 +148,30 @@ public class RewardsActivity extends AppCompatActivity {
             int remaining = RewardsHelper.POINTS_FOR_FREE_DRINK - balance;
             textViewProgress.setText(remaining + " more points until a reward");
         }
+    }
+
+    /**
+     * Puts the newest points first. Order ids made by the app are created in time order,
+     * so a bigger id is newer. For the same order, the earned points come first.
+     */
+    private static int compareNewestFirst(PointsTransaction first, PointsTransaction second) {
+        String firstOrder = first.orderID == null ? "" : first.orderID;
+        String secondOrder = second.orderID == null ? "" : second.orderID;
+        boolean firstIsNew = firstOrder.startsWith("-");
+        boolean secondIsNew = secondOrder.startsWith("-");
+        if (firstIsNew != secondIsNew) {
+            return firstIsNew ? -1 : 1;
+        }
+        int byOrder = secondOrder.compareTo(firstOrder);
+        if (byOrder != 0) {
+            return byOrder;
+        }
+        boolean firstEarn = "earn".equals(first.type);
+        boolean secondEarn = "earn".equals(second.type);
+        if (firstEarn == secondEarn) {
+            return 0;
+        }
+        return firstEarn ? -1 : 1;
     }
 
     /** Makes one line of text for the points history. */

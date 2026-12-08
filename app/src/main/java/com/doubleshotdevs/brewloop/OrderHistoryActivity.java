@@ -89,7 +89,7 @@ public class OrderHistoryActivity extends AppCompatActivity {
         });
     }
 
-    /** Reads the completed orders of this user, newest first, and shows them. */
+    /** Reads the completed orders of this user, newest placed order first, and shows them. */
     private void loadOrders() {
         database.getReference("Orders").orderByChild("userID").equalTo(userID)
                 .addListenerForSingleValueEvent(new ValueEventListener() {
@@ -106,7 +106,17 @@ public class OrderHistoryActivity extends AppCompatActivity {
                         Collections.sort(orders, new Comparator<Order>() {
                             @Override
                             public int compare(Order first, Order second) {
-
+                                // Order ids made by the app are created in time order,
+                                // so a bigger id is a newer order. Newest goes first.
+                                boolean firstIsNew = first.orderID != null && first.orderID.startsWith("-");
+                                boolean secondIsNew = second.orderID != null && second.orderID.startsWith("-");
+                                if (firstIsNew != secondIsNew) {
+                                    return firstIsNew ? -1 : 1;
+                                }
+                                if (firstIsNew) {
+                                    return second.orderID.compareTo(first.orderID);
+                                }
+                                // Old sample orders have no time in the id, so use the pickup time.
                                 String firstDate = first.pickupDate == null
                                         ? "0000-00-00" : first.pickupDate;
 
