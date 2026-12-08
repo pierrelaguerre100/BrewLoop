@@ -11,13 +11,18 @@ import java.util.Locale;
 import com.google.firebase.auth.FirebaseUser;
 
 /**
- * Fills the menu list with one row per {@link MenuProduct}. Sold-out items
- * are grayed out and cannot be selected.
+ * Adapter that populates the menu RecyclerView with {@link MenuProduct} items.
+ * Handles product display, sold-out dimming/disabling, image resolution, and favorite toggling.
  */
 public class MenuAdapter extends RecyclerView.Adapter<MenuAdapter.Holder> {
 
-    /** Called when the customer taps an available item. */
+    /** Callback interface invoked when an available menu item is clicked. */
     public interface OnItemClick {
+        /**
+         * Called when a menu item is clicked.
+         *
+         * @param item the selected {@link MenuProduct}
+         */
         void onClick(MenuProduct item);
     }
 
@@ -25,16 +30,23 @@ public class MenuAdapter extends RecyclerView.Adapter<MenuAdapter.Holder> {
     private final OnItemClick listener;
     private final Runnable favoriteChanged;
 
-
     /**
-     * @param items    the items to show
-     * @param listener called when an available item is tapped
+     * Constructs a MenuAdapter without a favorite change listener.
+     *
+     * @param items    list of menu products to display
+     * @param listener callback for item click events
      */
     public MenuAdapter(List<MenuProduct> items, OnItemClick listener) {
         this(items, listener, () -> {});
     }
 
-    /** Optional callback refreshes the Favorites list after a heart is toggled. */
+    /**
+     * Constructs a MenuAdapter with a favorite change callback.
+     *
+     * @param items           list of menu products to display
+     * @param listener        callback for item click events
+     * @param favoriteChanged callback invoked when favorite status changes
+     */
     public MenuAdapter(List<MenuProduct> items, OnItemClick listener, Runnable favoriteChanged) {
         this.items = items;
         this.listener = listener;
@@ -143,7 +155,7 @@ public class MenuAdapter extends RecyclerView.Adapter<MenuAdapter.Holder> {
         return items.size();
     }
 
-    /** Holds the views of one menu row. */
+    /** ViewHolder class holding references to views for each menu row. */
     static class Holder extends RecyclerView.ViewHolder {
         final TextView name;
         final TextView description;
@@ -152,6 +164,11 @@ public class MenuAdapter extends RecyclerView.Adapter<MenuAdapter.Holder> {
         final android.widget.ImageView favorite;
         final android.widget.ImageView image;
 
+        /**
+         * Constructs a Holder for the given menu row view.
+         *
+         * @param view root view of the menu item layout
+         */
         Holder(View view) {
             super(view);
             name = view.findViewById(R.id.itemName);

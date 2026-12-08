@@ -15,7 +15,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
-/** Shows saved menu IDs using the current Firebase menu, not copied product data. */
+/**
+ * Displays saved favorite menu items for the signed-in customer using real-time Firebase menu data.
+ */
 public class FavoriteActivity extends AppCompatActivity {
     private final List<MenuProduct> items = new ArrayList<>();
     private MenuAdapter adapter;
@@ -27,7 +29,9 @@ public class FavoriteActivity extends AppCompatActivity {
     private DataSnapshot latestMenu;
 
     /**
-     * Initializes the Favorites screen.
+     * Initializes the Favorites screen, session, RecyclerView, and adapter.
+     *
+     * @param savedInstanceState saved instance state bundle
      */
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -48,7 +52,7 @@ public class FavoriteActivity extends AppCompatActivity {
     }
 
     /**
-     * Starts listening for current Firebase menu data.
+     * Starts listening for current Firebase menu data to render favorites.
      */
     @Override
     protected void onStart() {
@@ -75,8 +79,7 @@ public class FavoriteActivity extends AppCompatActivity {
     }
 
     /**
-     * Displays only menu items whose Firebase IDs
-     * are saved in the customer's Favorites.
+     * Displays only menu items whose Firebase IDs are saved in the customer's favorites.
      */
     private void renderFavorites() {
         items.clear();
@@ -96,6 +99,7 @@ public class FavoriteActivity extends AppCompatActivity {
         empty.setVisibility(items.isEmpty() ? View.VISIBLE : View.GONE);
     }
 
+    /** Removes Firebase menu listeners when the activity stops. */
     @Override
     protected void onStop() {
         if (menuRef != null && menuListener != null) menuRef.removeEventListener(menuListener);
