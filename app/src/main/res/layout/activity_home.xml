@@ -112,9 +112,9 @@
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
                     android:layout_weight="1"
-                    android:contentDescription="Latte with coffee beans"
-                    android:scaleType="centerCrop"
-                    android:src="@drawable/pdf_artwork_6" />
+                    android:contentDescription="BrewLoop logo"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/brewloop_logo" />
 
                 <LinearLayout
                     android:layout_width="0dp"

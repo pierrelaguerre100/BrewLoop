@@ -39,11 +39,8 @@ public final class OrderSubmitResult {
         PERMISSION_DENIED,
         /** The database reported an error. Nothing was saved; keep the cart and retry. */
         FAILED,
-        /**
-         * No answer arrived in time. The write may still complete once the connection
-         * returns. Keep the cart and retry with the same order ID, which finds an already
-         * saved order instead of creating a second one.
-         */
+        /** The tax rate changed since the customer reviewed the total. */
+        TAX_CHANGED,
         UNCERTAIN
     }
 

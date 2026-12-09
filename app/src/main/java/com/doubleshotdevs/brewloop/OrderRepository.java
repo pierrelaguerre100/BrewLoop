@@ -24,6 +24,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
 
+
 /**
  * Submits a customer's order to {@code Orders} and {@code OrderItems}.
  *
@@ -143,11 +144,13 @@ public class OrderRepository {
      * @param callback   receives the result on the main thread
      */
     public void submitOrder(@NonNull String orderId, @NonNull String pickupDate, @NonNull String pickupTime,
-                            @NonNull List<OrderItem> lines, @NonNull SubmitCallback callback) {
-        submitOrder(orderId, pickupDate, pickupTime, lines, false, callback);
+                            @NonNull List<OrderItem> lines, boolean useReward,
+                            @NonNull SubmitCallback callback) {
+        submitOrder(orderId, pickupDate, pickupTime, lines, useReward, null, callback);
     }
     public void submitOrder(@NonNull String orderId, @NonNull String pickupDate, @NonNull String pickupTime,
                             @NonNull List<OrderItem> lines, boolean useReward,
+                            @Nullable Double approvedTaxRate,
                             @NonNull SubmitCallback callback) {
         Submission submission = new Submission(orderId, callback);
 
@@ -185,7 +188,7 @@ public class OrderRepository {
             submission.finishLater(OrderSubmitResult.Status.INVALID_ORDER, problem);
             return;
         }
-        submission.start(user.getUid(), pickupDate, pickupTime, copies, useReward);
+        submission.start(user.getUid(), pickupDate, pickupTime, copies, useReward, approvedTaxRate);
     }
 
     /**
@@ -327,7 +330,8 @@ public class OrderRepository {
          * @param lines      lines that passed {@link OrderValidator#checkLines}
          */
         void start(@NonNull String uid, @NonNull String pickupDate, @NonNull String pickupTime,
-                   @NonNull List<OrderItem> lines, boolean useReward) {
+                   @NonNull List<OrderItem> lines, boolean useReward,
+                   @Nullable Double approvedTaxRate) {
             mainHandler.postDelayed(timeout, timeoutMillis);
             readOnce(FirebaseAccess.userProfile(database, uid), profile -> {
                 ProfileLoadResult result = UserProfileParser.parse(uid, profile.getValue());
@@ -362,9 +366,17 @@ public class OrderRepository {
                         }
                         readOnce(database.getReference(FirebaseNodes.SETTINGS).child("taxRate"),
                                 rate -> {
-                                    Double taxRate = rate.getValue(Double.class);
-                                    if (taxRate == null || taxRate < 0 || taxRate > 1) {
+                            Object rawRate = rate.getValue();
+                            Double taxRate = rawRate instanceof Number
+                                    ? ((Number) rawRate).doubleValue() : null;
+                                    if (taxRate == null || !Double.isFinite(taxRate)
+                                        || taxRate < 0 || taxRate > 1) {
                                         finish(OrderSubmitResult.Status.FAILED, null);
+                                        return;
+                                    }
+                                    if (approvedTaxRate != null
+                                        && Double.compare(approvedTaxRate, taxRate) != 0) {
+                                        finish(OrderSubmitResult.Status.TAX_CHANGED, null);
                                         return;
                                     }
                                     write(uid, buildOrderUpdate(orderId, uid, pickupDate, pickupTime, lines,
