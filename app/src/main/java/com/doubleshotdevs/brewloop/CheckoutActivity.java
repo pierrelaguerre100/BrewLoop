@@ -112,7 +112,17 @@ public class CheckoutActivity extends AppCompatActivity {
         }
     }
 
-    /** Renders the cart items list, subtotal, reward discounts, taxes, and total price. */
+    /**
+     * Rebuilds the cart interface using the current cart items.
+     *
+     * Displays product images, names, unit prices, customization
+     * details, quantities, and controls for modifying each item.
+     * Enforces the maximum quantity per cart line and prevents
+     * cart modifications while an order is being submitted.
+     *
+     * Updates the subtotal, reward discount, tax amount,
+     * and final order total.
+     */
     private void renderCart() {
         LinearLayout cartItems = findViewById(R.id.cartItems);
         cartItems.removeAllViews();
@@ -151,6 +161,21 @@ public class CheckoutActivity extends AppCompatActivity {
                 price.setText(String.format(Locale.US, "$%.2f", item.getPrice()));
                 price.setTextColor(getColor(R.color.menu_accent));
                 details.addView(name);
+                // Build a description of the selected customization options.
+                String description = "";
+                if (!Cart.NOT_APPLICABLE.equalsIgnoreCase(item.getSize()))
+                    description += item.getSize() + " ";
+                if (!Cart.NOT_APPLICABLE.equalsIgnoreCase(item.getMilkType()))
+                    description += item.getMilkType() + " ";
+                if (item.getExtraShots() > 0) description += item.getExtraShots() + " extra shot(s)";
+                // Display customization details only when applicable.
+                if (!description.trim().isEmpty()) {
+                    TextView optionsView = new TextView(this);
+                    optionsView.setText(description.trim());
+                    optionsView.setTextSize(12);
+                    optionsView.setTextColor(getColor(R.color.menu_text_secondary));
+                    details.addView(optionsView);
+                }
                 details.addView(price);
 
                 Button minus = new Button(this);
@@ -189,9 +214,15 @@ public class CheckoutActivity extends AppCompatActivity {
                 plus.setBackgroundTintList(android.content.res.ColorStateList.valueOf(getColor(R.color.menu_surface_highlight)));
                 plus.setOnClickListener(v -> {
                     if (submitting) return;
+                    if (item.getQuantity() >= OrderValidator.MAX_QUANTITY_PER_LINE) {
+                        Toast.makeText(this, "Maximum 20 per item", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
                     item.setQuantity(item.getQuantity() + 1);
                     renderCart();
                 });
+                plus.setEnabled(!submitting && item.getQuantity() < OrderValidator.MAX_QUANTITY_PER_LINE);
+                plus.setAlpha(plus.isEnabled() ? 1f : 0.4f);
 
                 Button remove = new Button(this);
                 remove.setText("Remove");
@@ -213,8 +244,9 @@ public class CheckoutActivity extends AppCompatActivity {
                 row.addView(plus);
                 row.addView(remove);
                 cartItems.addView(row);
-                total = Cart.getInstance().getTotal();
             }
+            // Calculate the subtotal once after rendering all items.
+            total = Cart.getInstance().getTotal();
         }
         double discount = rewardCheckbox.isChecked() ? Math.min(total, rewardDiscountForCart()) : 0;
         double rate = taxRate == null ? 0 : taxRate;

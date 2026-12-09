@@ -331,22 +331,32 @@ public class CustomizationActivity extends AppCompatActivity {
         if (priceView != null) priceView.setText(String.format(Locale.US, "$%.2f", getItemPrice()));
     }
 
-    /** Adds the customized item to the cart and navigates to checkout. */
+    /**
+     * Collects the customer's selected customization options
+     * and attempts to add the product to the customer's cart.
+     *
+     * Verifies the product ID and authenticated customer,
+     * normalizes customization values, and checks whether
+     * the cart accepts the item.
+     *
+     * Displays an error if validation fails or a cart limit
+     * is reached. Opens the Checkout screen only after the
+     * item is successfully added.
+     */
     private void addToCart() {
+        // Initialize customization values.
         String size = Cart.NOT_APPLICABLE;
         String milk = "";
-        List<String> selectedOptions = new ArrayList<>();
+        // Retrieve the selected drink size if customization supports it.
         if (hasOption("size")) {
             int selected = sizeOptions.getCheckedRadioButtonId();
             size = selected == R.id.sizeLarge ? "Large" : selected == R.id.sizeMedium ? "Medium" : "Small";
-            selectedOptions.add(size);
         }
+        // Retrieve the selected milk type if available.
         if (hasOption("milk")) {
             milk = String.valueOf(milkOptions.getSelectedItem());
-            selectedOptions.add(milk);
         }
-        if (hasOption("shots") && extraShots > 0) selectedOptions.add(extraShots + " extra shot(s)");
-
+        // Reject products without a valid Firebase item ID.
         if (itemId == null || itemId.isEmpty()) {
             Toast.makeText(this, "Select an item from the live Menu", Toast.LENGTH_LONG).show();
             return;
@@ -364,10 +374,18 @@ public class CustomizationActivity extends AppCompatActivity {
         if (customerId == null) {
             return;
         }
-
+        // Associate the cart with the authenticated customer.
         Session.claimCartFor(customerId);
-        Cart.getInstance().add(itemId, itemName, getItemPrice(), size, milk, hasOption("shots") ? extraShots : 0);
+        if (!Cart.getInstance().add(itemId, itemName, getItemPrice(), size, milk,
+                hasOption("shots") ? extraShots : 0)) {
+            // Inform the customer if the cart rejects the product.
+            Toast.makeText(this, "Cart limit reached or price changed. Remove an older item and try again.",
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+        // Confirm that the item was successfully added.
         Toast.makeText(this, itemName + " added to cart", Toast.LENGTH_SHORT).show();
+        // Navigate to Checkout to display the updated cart.
         startActivity(new Intent(this, CheckoutActivity.class));
     }
 

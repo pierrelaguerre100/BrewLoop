@@ -27,14 +27,19 @@ public class Cart {
      * @param itemId Firebase key of the menu item
      * @param name   display name
      * @param price  price of one unit
+     * @return true if the item is successfully added, false if validation fails or a cart limit is reached
      */
-    public void add(String itemId, String name, double price) {
-        add(itemId, name, price, NOT_APPLICABLE, NOT_APPLICABLE, 0);
+    public boolean add(String itemId, String name, double price) {
+        return add(itemId, name, price, NOT_APPLICABLE, NOT_APPLICABLE, 0);
     }
 
     /**
      * Adds a customized item, or increases its quantity if an identical item with
      * the same options is already in the cart.
+     *
+     * Validates the item ID, unit price, number of extra shots,
+     * maximum quantity per item, and maximum number of cart lines.
+     * Prevents items with different prices from being merged.
      *
      * @param itemId     Firebase key of the menu item
      * @param name       display name
@@ -42,25 +47,30 @@ public class Cart {
      * @param size       chosen size
      * @param milkType   chosen milk type
      * @param extraShots number of extra espresso shots
+     * @return true if the item is added or its quantity increases, false if validation fails, the price has changed,
+     * or a cart limit is reached
      */
-    public void add(String itemId, String name, double unitPrice, String size,
-                    String milkType, int extraShots) {
-        // Reject items without a valid Firebase ID.
-        if (itemId == null || itemId.trim().isEmpty()) {
-            return;
-        }
-
+    public boolean add(String itemId, String name, double unitPrice,
+                       String size, String milkType, int extraShots) {
+        if (!UserProfileParser.isValidUid(itemId)
+                || !Double.isFinite(unitPrice)
+                || OrderValidator.toCents(unitPrice) <= 0
+                || extraShots < 0 || extraShots > 5) return false;
+        unitPrice = OrderValidator.toDollars(OrderValidator.toCents(unitPrice));
         size = CartItem.normalizeOption(size);
         milkType = CartItem.normalizeOption(milkType);
-
         for (CartItem item : items) {
             if (item.matches(itemId, size, milkType, extraShots)) {
+                if (item.getQuantity() >= OrderValidator.MAX_QUANTITY_PER_LINE
+                        || OrderValidator.toCents(item.getPrice())
+                        != OrderValidator.toCents(unitPrice)) return false;
                 item.setQuantity(item.getQuantity() + 1);
-                return;
+                return true;
             }
         }
+        if (items.size() >= OrderValidator.MAX_LINES) return false;
         items.add(new CartItem(itemId, name, unitPrice, size, milkType, extraShots, 1));
-
+        return true;
     }
 
     /** @return list of cart items */
