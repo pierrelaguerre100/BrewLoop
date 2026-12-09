@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Reusable rounded card for one active order in the staff queue. -->
 <com.google.android.material.card.MaterialCardView
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -11,28 +12,34 @@
     app:strokeColor="#EADBD0"
     app:strokeWidth="1dp">
 
+    <!-- Arrange the order details vertically inside the card. -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:padding="16dp">
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
 
+        <!-- Position the order ID and status badge using constraints. -->
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <!-- Order ID fills the space before the status badge. -->
             <TextView
                 android:id="@+id/textStaffOrderId"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
                 android:text="Order ord102"
                 android:textSize="18sp"
                 android:textStyle="bold"
-                android:textColor="#352219" />
+                android:textColor="#352219"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintEnd_toStartOf="@id/textStaffStatus"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintBottom_toBottomOf="parent" />
 
+            <!-- Keep the status badge at the right side of the card. -->
             <TextView
                 android:id="@+id/textStaffStatus"
                 android:layout_width="wrap_content"
@@ -45,9 +52,14 @@
                 android:paddingLeft="12dp"
                 android:paddingRight="12dp"
                 android:paddingTop="6dp"
-                android:paddingBottom="6dp" />
-        </LinearLayout>
+                android:paddingBottom="6dp"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintBottom_toBottomOf="parent" />
 
+        </androidx.constraintlayout.widget.ConstraintLayout>
+
+        <!-- Customer UID for identifying who placed this order. -->
         <TextView
             android:id="@+id/textStaffCustomerId"
             android:layout_width="match_parent"
@@ -57,6 +69,7 @@
             android:textColor="#8C776C"
             android:textSize="12sp" />
 
+        <!-- Thin divider separating the header from the purchased items. -->
         <View
             android:layout_width="match_parent"
             android:layout_height="1dp"
@@ -64,6 +77,7 @@
             android:layout_marginBottom="12dp"
             android:background="#EFE7DF" />
 
+        <!-- Multiline summary of products, quantities, and customization choices. -->
         <TextView
             android:id="@+id/textStaffItems"
             android:layout_width="match_parent"
@@ -73,22 +87,26 @@
             android:textSize="14sp"
             android:textColor="#453329" />
 
-        <LinearLayout
+        <!-- Align pickup information and total on the same row. -->
+        <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:orientation="horizontal"
-            android:gravity="center_vertical">
+            android:layout_marginTop="14dp">
 
+            <!-- Pickup date and time fill the available space. -->
             <TextView
                 android:id="@+id/textStaffPickup"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
                 android:text="Pickup 12/04/2026 09:20AM"
                 android:textColor="#756052"
-                android:textSize="13sp" />
+                android:textSize="13sp"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintEnd_toStartOf="@id/textStaffTotal"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintBottom_toBottomOf="parent" />
 
+            <!-- Keep the order total aligned to the right. -->
             <TextView
                 android:id="@+id/textStaffTotal"
                 android:layout_width="wrap_content"
@@ -96,9 +114,14 @@
                 android:text="$3.00"
                 android:textStyle="bold"
                 android:textSize="17sp"
-                android:textColor="#352219" />
-        </LinearLayout>
+                android:textColor="#352219"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintBottom_toBottomOf="parent" />
 
+        </androidx.constraintlayout.widget.ConstraintLayout>
+
+        <!-- Button for the next allowed status; enabled and labeled by the adapter. -->
         <Button
             android:id="@+id/buttonStaffNextStatus"
             android:layout_width="match_parent"

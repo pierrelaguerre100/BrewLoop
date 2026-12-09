@@ -13,6 +13,11 @@ if (file("google-services.json").exists()) {
 
 android {
     namespace = "com.doubleshotdevs.brewloop"
+
+    buildFeatures {
+        viewBinding = true
+    }
+
     compileSdk {
         version = release(37)
     }

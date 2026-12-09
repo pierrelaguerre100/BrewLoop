@@ -17,6 +17,10 @@ import com.google.firebase.database.ValueEventListener;
 import androidx.appcompat.app.AppCompatActivity;
 import com.google.firebase.auth.FirebaseUser;
 
+/**
+ * Main dashboard activity for signed-in customers. Displays greeting, loyalty reward points,
+ * featured drinks with real-time pricing and availability, and bottom navigation.
+ */
 public class HomeActivity extends AppCompatActivity {
     private TextView homeGreeting;
     private TextView homePointsText;
@@ -40,6 +44,11 @@ public class HomeActivity extends AppCompatActivity {
     private Button homeAddGreenTea;
     private Button homeAddChocolate;
 
+    /**
+     * Initializes the home dashboard, validates session, binds views, and sets up click listeners.
+     *
+     * @param savedInstanceState saved instance state bundle
+     */
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -93,6 +102,8 @@ public class HomeActivity extends AppCompatActivity {
         findViewById(R.id.homeAddChocolate).setOnClickListener(v ->
                 addFeatured("Hot Chocolate", 4.80));
     }
+
+    /** Loads featured drinks from Firebase and updates their UI cards. */
     private void loadFeaturedDrinks() {
         DatabaseReference menuReference =
                 FirebaseAccess.node(FirebaseNodes.MENU_ITEMS);
@@ -123,6 +134,17 @@ public class HomeActivity extends AppCompatActivity {
             }
         });
     }
+
+    /**
+     * Updates an individual featured drink card view from Firebase data.
+     *
+     * @param snapshot    Firebase data snapshot of menu items
+     * @param productName name of the product to find
+     * @param imageView   image view for product artwork
+     * @param nameView    text view for product name
+     * @param priceView   text view for product price
+     * @param addButton   button to add product to cart
+     */
     private void updateFeaturedCard(
             DataSnapshot snapshot,
             String productName,
@@ -171,6 +193,13 @@ public class HomeActivity extends AppCompatActivity {
         addButton.setEnabled(false);
         addButton.setText("Unavailable");
     }
+
+    /**
+     * Resolves local drawable resource ID for a featured image name.
+     *
+     * @param imageName identifier string of the image
+     * @return drawable resource ID
+     */
     private int getFeaturedImageResource(String imageName) {
         if ("cappuccino".equalsIgnoreCase(imageName)) {
             return R.drawable.cappuccino;
@@ -189,34 +218,48 @@ public class HomeActivity extends AppCompatActivity {
         return R.drawable.cappuccino;
     }
 
+    /** Opens the full MenuActivity. */
     private void openMenu() {
         startActivity(new Intent(this, MenuActivity.class));
     }
 
+    /** Opens the FavoriteActivity. */
     private void openFavorites() {
         startActivity(new Intent(this, FavoriteActivity.class));
     }
 
+    /** Opens the CheckoutActivity / cart. */
     private void openCart() {
         startActivity(new Intent(this, CheckoutActivity.class));
     }
+
+    /** Opens active orders tracking. */
     private void openActivityOrder() {
         startActivity(new Intent(this, MyActiveOrdersActivity.class));
     }
     
+    /** Opens loyalty rewards activity. */
     private void openRewards() {
         FirebaseUser user = FirebaseAccess.auth().getCurrentUser();
         if (user == null) return;
         startActivity(new Intent(this, RewardsActivity.class)
                 .putExtra(RewardsActivity.EXTRA_USER_ID, user.getUid()));
     }
-        private void openOrderHistory() {
-            FirebaseUser user = FirebaseAccess.auth().getCurrentUser();
-            if (user == null) return;
-            startActivity(new Intent(this, OrderHistoryActivity.class)
-                    .putExtra(OrderHistoryActivity.EXTRA_USER_ID, user.getUid()));
+
+    /** Opens order history activity. */
+    private void openOrderHistory() {
+        FirebaseUser user = FirebaseAccess.auth().getCurrentUser();
+        if (user == null) return;
+        startActivity(new Intent(this, OrderHistoryActivity.class)
+                .putExtra(OrderHistoryActivity.EXTRA_USER_ID, user.getUid()));
     }
 
+    /**
+     * Adds a featured item by querying Firebase and opening CustomizationActivity.
+     *
+     * @param name  product name
+     * @param price base price
+     */
     private void addFeatured(String name, double price) {
         FirebaseAccess.node(FirebaseNodes.MENU_ITEMS)
                 .orderByChild("name")

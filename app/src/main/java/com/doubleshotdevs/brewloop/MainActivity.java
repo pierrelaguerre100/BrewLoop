@@ -5,8 +5,15 @@ import android.os.Bundle;
 
 import androidx.appcompat.app.AppCompatActivity;
 
-/** Starts the customer menu. Firebase setup is handled by MenuActivity when configured. */
+/**
+ * Main entry activity that immediately transitions to {@link HomeActivity}.
+ */
 public class MainActivity extends AppCompatActivity {
+    /**
+     * Called when the activity is starting. Launches {@link HomeActivity} and finishes this activity.
+     *
+     * @param savedInstanceState if the activity is being re-initialized, this bundle contains the most recent data
+     */
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);

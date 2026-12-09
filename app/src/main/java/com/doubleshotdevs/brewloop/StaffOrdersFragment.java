@@ -28,7 +28,8 @@ import java.util.Set;
 import java.util.HashSet;
 
 /**
- * Displays live incoming coffee orders and allows staff to advance statuses.
+ * Displays the live staff order queue and coordinates order updates with Firebase.
+ * Loads order details only after the staff-access check succeeds.
  */
 public class StaffOrdersFragment extends Fragment {
     private final List<Order> orders = new ArrayList<>();
@@ -49,11 +50,16 @@ public class StaffOrdersFragment extends Fragment {
         super(R.layout.fragment_staff_orders);
     }
 
-    /** Creates the live staff dashboard and binds its controls. */
+    /**
+     * Connects the dashboard views, sign-out button, adapter, and database references.
+     *
+     * @param view root view of the fragment
+     * @param savedInstanceState previously saved state, if available
+     */
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-
+        // Find the views that will show the greeting, counts, and connection state.
         activeCount = view.findViewById(R.id.textStaffActiveCount);
         readyCount = view.findViewById(R.id.textStaffReadyCount);
         connectionText = view.findViewById(R.id.textStaffConnection);
@@ -67,23 +73,26 @@ public class StaffOrdersFragment extends Fragment {
                 .setOnClickListener(v -> {
                     Session.signOut(requireActivity());
                 });
-
+        // Use a vertical RecyclerView and delegate status button taps to this fragment.
         RecyclerView recyclerView = view.findViewById(R.id.recyclerStaffOrders);
         recyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
 
         adapter = new StaffOrderAdapter(this::updateOrderStatus);
         recyclerView.setAdapter(adapter);
-
+        // Prepare references to the three related database nodes.
         FirebaseDatabase database = FirebaseAccess.database();
         ordersRef = database.getReference("Orders");
         itemsRef = database.getReference("OrderItems");
         menuRef = database.getReference("MenuItems");
     }
 
-    /** Rechecks the authenticated role before attaching live order listeners. */
+    /**
+     * Checks the signed-in profile and starts the live listeners when staff access is allowed.
+     */
     @Override
     public void onStart() {
         super.onStart();
+        // Use the authenticated UID instead of trusting an ID supplied by another screen.
         staffId = Session.requireSignedInUid(requireActivity());
         if (staffId == null) {
             requireActivity().finish();
@@ -92,15 +101,21 @@ public class StaffOrdersFragment extends Fragment {
         connectionText.setText("Checking staff access...");
         profileRef = FirebaseAccess.userProfile(FirebaseAccess.database(), staffId);
         profileListener = new ValueEventListener() {
-            /** Updates the greeting and authorizes the incoming order queue. */
+            /**
+             * Checks the current account and role, updates the greeting, and starts loading orders.
+             *
+             * @param snapshot current user profile from Firebase
+             */
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
+                // Ignore callbacks from a listener that is no longer active.
                 if (profileListener != this || adapter == null) return;
                 if (FirebaseAccess.auth().getCurrentUser() == null ||
                         !staffId.equals(FirebaseAccess.auth().getCurrentUser().getUid())) {
                     denyAccess();
                     return;
                 }
+                // Show the staff member’s name, or a fallback when it is missing.
                 String role = snapshot.child(User.FIELD_ROLE).getValue(String.class);
                 UserRole userRole = UserRole.fromDatabaseValue(role);
                 if (userRole == null || !userRole.hasStaffAccess()) {
@@ -108,14 +123,15 @@ public class StaffOrdersFragment extends Fragment {
                     return;
                 }
                 String name = snapshot.child(User.FIELD_FULL_NAME).getValue(String.class);
-                greetingStaff.setText("Hi, " + (name == null || name.trim().isEmpty()
-                        ? "Staff" : name) + "!");
+                greetingStaff.setText("Hi, " + (name == null || name.trim().isEmpty() ? "Staff" : name) + "!");
+                // Attach order listeners only once for this authorized session.
                 if (!authorized) {
                     authorized = true;
                     connectionText.setText("Loading orders...");
                     loadOrders();
                     loadOrderItems();
                     loadMenuNames();
+                    // Retry reward awards for previously completed orders.
                     RewardsHelper.awardPendingPoints((awarded, message) -> {
                         if (!awarded && isAdded() && authorized && adapter != null) {
                             showError(message);
@@ -124,7 +140,11 @@ public class StaffOrdersFragment extends Fragment {
                 }
             }
 
-            /** Prevents access when the staff profile cannot be read. */
+            /**
+             * Closes the dashboard if the profile read is cancelled.
+             *
+             * @param error reason the profile could not be read
+             */
             @Override
             public void onCancelled(@NonNull DatabaseError error) {
                 if (profileListener == this) denyAccess();
@@ -135,6 +155,7 @@ public class StaffOrdersFragment extends Fragment {
 
     /** Clears protected data and closes the dashboard when access is denied. */
     private void denyAccess() {
+        // Stop reading protected data before closing the screen.
         stopOrderListeners();
         if (isAdded()) {
             Toast.makeText(requireContext(), "Staff access required", Toast.LENGTH_SHORT).show();
@@ -142,26 +163,40 @@ public class StaffOrdersFragment extends Fragment {
         }
     }
 
-    /** Reads the Orders node and refreshes the list when an order changes. */
+    /** Listens to Orders and keeps only active orders in the staff queue. */
     private void loadOrders() {
         ordersListener = new ValueEventListener() {
+            /**
+             * Rebuilds the active order list from the latest database snapshot.
+             *
+             * @param snapshot current Orders data
+             */
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
+                // Ignore callbacks after the listener has been detached.
                 if (ordersListener != this || adapter == null) return;
+                // Replace the old queue rather than appending duplicate rows.
                 orders.clear();
                 for (DataSnapshot child : snapshot.getChildren()) {
                     Order order = child.getValue(Order.class);
+                    // Keep only Received, Preparing, and Ready orders; use the Firebase key as the ID.
                     if (order != null && child.getKey() != null && OrderStatus.isActive(order.status)) {
                         order.orderID = child.getKey();
                         orders.add(order);
                     }
                 }
+                // Mark the order data ready and update the screen.
                 ordersLoaded = true;
                 refreshScreen();
             }
-
+            /**
+             * Clears the order list and disables actions after a failed read.
+             *
+             * @param error reason the order read failed
+             */
             @Override
             public void onCancelled(@NonNull DatabaseError error) {
+                // Ignore a stale callback and clear data that could not be refreshed.
                 if (ordersListener != this) return;
                 ordersLoaded = false;
                 orders.clear();
@@ -175,26 +210,38 @@ public class StaffOrdersFragment extends Fragment {
     /** Reads each order's items, including quantities and customization choices. */
     private void loadOrderItems() {
         itemsListener = new ValueEventListener() {
+            /**
+             * Rebuilds the map of order IDs to purchased items.
+             *
+             * @param snapshot current OrderItems data
+             */
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
+                // Ignore stale callbacks and rebuild the item map from scratch.
                 if (itemsListener != this || adapter == null) return;
                 itemsByOrder.clear();
                 for (DataSnapshot child : snapshot.getChildren()) {
                     OrderItem item = child.getValue(OrderItem.class);
                     if (item == null || item.orderID == null) continue;
-
+                    // Create one list per order ID and add each purchased line to it.
                     String orderId = item.orderID;
                     if (!itemsByOrder.containsKey(orderId)) {
                         itemsByOrder.put(orderId, new ArrayList<>());
                     }
                     itemsByOrder.get(orderId).add(item);
                 }
+                // Refresh the cards now that order item details are available.
                 itemsLoaded = true;
                 refreshScreen();
             }
-
+            /**
+             * Clears item details and disables actions after a failed read.
+             *
+             * @param error reason the item read failed
+             */
             @Override
             public void onCancelled(@NonNull DatabaseError error) {
+                // Remove stale item data and show the database error.
                 if (itemsListener != this) return;
                 itemsLoaded = false;
                 itemsByOrder.clear();
@@ -205,11 +252,17 @@ public class StaffOrdersFragment extends Fragment {
         itemsRef.addValueEventListener(itemsListener);
     }
 
-    /** Reads menu names so the order cards show Latte instead of item ID m001. */
+    /** Listens to MenuItems to look up readable product names. */
     private void loadMenuNames() {
         menuListener = new ValueEventListener() {
+            /**
+             * Rebuilds the map of menu item IDs to names.
+             *
+             * @param snapshot current MenuItems data
+             */
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
+                // Ignore stale callbacks and refresh the product-name lookup.
                 if (menuListener != this || adapter == null) return;
                 menuNames.clear();
                 for (DataSnapshot child : snapshot.getChildren()) {
@@ -218,12 +271,18 @@ public class StaffOrdersFragment extends Fragment {
                         menuNames.put(child.getKey(), name);
                     }
                 }
+                // Mark the menu lookup ready so cards can display product names.
                 menuLoaded = true;
                 refreshScreen();
             }
-
+            /**
+             * Clears menu names and disables actions after a failed read.
+             *
+             * @param error reason the menu read failed
+             */
             @Override
             public void onCancelled(@NonNull DatabaseError error) {
+                // Clear stale names and report the failed menu read.
                 if (menuListener != this) return;
                 menuLoaded = false;
                 menuNames.clear();
@@ -240,16 +299,16 @@ public class StaffOrdersFragment extends Fragment {
      */
     private void refreshScreen() {
         if (adapter == null) return;
-
+        // Sort by pickup date, then pickup time, then order ID.
         Collections.sort(orders, new StaffPickupOrder());
-
+        // Enable status actions only after authorization and all three reads succeed.
         adapter.setData(orders, itemsByOrder, menuNames);
         adapter.setActionState(authorized && ordersLoaded && itemsLoaded && menuLoaded, pendingOrders);
         if (ordersLoaded && itemsLoaded && menuLoaded) {
             connectionText.setText(orders.isEmpty() ? "No active orders."
                     : "Active queue: " + orders.size() + " orders");
         }
-
+        // Count all unfinished orders and the subset that are ready for pickup.
         int active = 0;
         int ready = 0;
         for (Order order : orders) {
@@ -260,19 +319,32 @@ public class StaffOrdersFragment extends Fragment {
         readyCount.setText(String.valueOf(ready));
     }
 
-    /** Advances an order by exactly one step in the shared Firebase record. */
+    /**
+     * Requests a one-step status change and asks RewardsHelper to award points after completion.
+     *
+     * @param order selected order from the staff queue
+     */
     private void updateOrderStatus(Order order) {
+        // Reject requests until data is ready or while the selected order is already updating.
         if (!authorized || !ordersLoaded || !itemsLoaded || !menuLoaded
                 || ordersRef == null || order.orderID == null
                 || pendingOrders.contains(order.orderID)) return;
+        // Determine the next allowed status; completed or invalid orders cannot advance.
         String next = OrderStatus.next(order.status);
         if (next == null) return;
+        // Disable the selected card until the transaction finishes.
         pendingOrders.add(order.orderID);
         refreshScreen();
         final String expectedStatus = order.status;
-
+        // Use a Firebase transaction to compare and update the shared status safely.
         ordersRef.child(order.orderID).child("status")
                 .runTransaction(new Transaction.Handler() {
+                    /**
+                     * Writes the next status only if the stored status still matches the expected value.
+                     *
+                     * @param current mutable Firebase status value
+                     * @return success with the updated value, or abort if another update changed it
+                     */
                     @NonNull
                     @Override
                     public Transaction.Result doTransaction(@NonNull MutableData current) {
@@ -282,7 +354,13 @@ public class StaffOrdersFragment extends Fragment {
                         current.setValue(next);
                         return Transaction.success(current);
                     }
-
+                    /**
+                     * Handles the transaction result, starts the completion reward request, and unlocks the card.
+                     *
+                     * @param error database error, or null on success
+                     * @param committed whether the transaction was committed
+                     * @param snapshot resulting database snapshot, if available
+                     */
                     @Override
                     public void onComplete(@Nullable DatabaseError error,
                                            boolean committed,
@@ -298,10 +376,11 @@ public class StaffOrdersFragment extends Fragment {
                                 }
                             });
                         }
-
+                        // Remove the pending marker and refresh only if the dashboard is still usable.
                         pendingOrders.remove(order.orderID);
                         if (!isAdded() || adapter == null || !authorized) return;
                         refreshScreen();
+                        // Report failure, success, or a conflicting update from another device.
                         if (error != null) {
                             showError("Status update failed: " + error.getMessage());
                         } else if (committed) {
@@ -317,13 +396,21 @@ public class StaffOrdersFragment extends Fragment {
     }
 
 
-    /** Displays a database error on the screen. */
+    /**
+     * Shows a message in the dashboard connection/status text.
+     *
+     * @param message message to display
+     */
     private void showError(String message) {
         if (connectionText != null) connectionText.setText(message);
+        if (isAdded() && adapter != null && authorized) {
+            Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
+        }
     }
 
-    /** Removes order listeners and clears protected data when the screen stops. */
+    /** Removes the order, item, and menu listeners and clears their cached data. */
     private void stopOrderListeners() {
+        // Reset authorization before removing the listeners.
         authorized = false;
         if (ordersRef != null && ordersListener != null) ordersRef.removeEventListener(ordersListener);
         if (itemsRef != null && itemsListener != null) itemsRef.removeEventListener(itemsListener);
@@ -336,9 +423,10 @@ public class StaffOrdersFragment extends Fragment {
         refreshScreen();
     }
 
-    /** Detaches live listeners while the dashboard is not visible. */
+    /** Stops profile and order listeners when the fragment is no longer visible. */
     @Override
     public void onStop() {
+        // Detach the profile listener as well as all order listeners.
         if (profileRef != null && profileListener != null) profileRef.removeEventListener(profileListener);
         profileListener = null;
         stopOrderListeners();
@@ -348,6 +436,7 @@ public class StaffOrdersFragment extends Fragment {
     /** Releases view references after the dashboard view is destroyed. */
     @Override
     public void onDestroyView() {
+        // Clear references to views that Android has destroyed.
         adapter = null;
         activeCount = readyCount = connectionText = greetingStaff = null;
         super.onDestroyView();

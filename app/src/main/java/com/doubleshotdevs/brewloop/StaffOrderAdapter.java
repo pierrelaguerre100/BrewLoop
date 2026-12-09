@@ -3,14 +3,12 @@ package com.doubleshotdevs.brewloop;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.view.LayoutInflater;
-import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 import android.widget.Button;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
-
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -21,9 +19,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.HashSet;
 
-/**
- * Connects the orders in memory to RecyclerView cards on the staff dashboard.
- */
+import com.doubleshotdevs.brewloop.databinding.ItemStaffOrderBinding;
+
+/** Connects active orders and their details to reusable staff order cards. */
 public class StaffOrderAdapter extends RecyclerView.Adapter<StaffOrderAdapter.OrderViewHolder> {
 
     /** Lets the Fragment decide what should happen when staff tap the action button. */
@@ -42,7 +40,11 @@ public class StaffOrderAdapter extends RecyclerView.Adapter<StaffOrderAdapter.Or
     private final Set<String> pendingOrders = new HashSet<>();
     private boolean actionsEnabled;
 
-    /** Creates an adapter with a callback for status changes. */
+    /**
+     * Creates the adapter with a status-action callback.
+     *
+     * @param listener callback that handles staff status requests
+     */
     public StaffOrderAdapter(OnStatusActionListener listener) {
 
         this.listener = listener;
@@ -56,6 +58,7 @@ public class StaffOrderAdapter extends RecyclerView.Adapter<StaffOrderAdapter.Or
      * @param newItemNames menu item names grouped by itemID
      */
     public void setData(List<Order> newOrders, Map<String, List<OrderItem>> newItems, Map<String, String> newItemNames) {
+        // Replace the old data and tell RecyclerView to redraw.
         orders.clear();
         orders.addAll(newOrders);
         itemsByOrder.clear();
@@ -65,26 +68,51 @@ public class StaffOrderAdapter extends RecyclerView.Adapter<StaffOrderAdapter.Or
         notifyDataSetChanged();
     }
 
-    /** Updates button availability while data loads or a write is pending. */
+    /**
+     * Updates which status buttons can be used.
+     *
+     * @param enabled whether status actions are globally allowed
+     * @param pending IDs of orders with an unfinished write
+     */
     public void setActionState(boolean enabled, Set<String> pending) {
+        // Copy the latest pending IDs so recycled cards show the correct button state.
         actionsEnabled = enabled;
         pendingOrders.clear();
         pendingOrders.addAll(pending);
         notifyDataSetChanged();
     }
 
-    /** Inflates one order card from its XML layout. */
+    /**
+     * Creates a reusable order card using View Binding.
+     *
+     * @param parent RecyclerView containing the order card
+     * @param viewType requested view type
+     * @return holder containing the order card views
+     */
     @NonNull
     @Override
-    public OrderViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        View view = LayoutInflater.from(parent.getContext())
-                .inflate(R.layout.item_staff_order, parent, false);
-        return new OrderViewHolder(view);
+    public OrderViewHolder onCreateViewHolder(
+            @NonNull ViewGroup parent, int viewType) {
+
+        // Inflate the order card using its generated binding class.
+        ItemStaffOrderBinding binding =
+                ItemStaffOrderBinding.inflate(
+                        LayoutInflater.from(parent.getContext()),
+                        parent,
+                        false);
+
+        return new OrderViewHolder(binding);
     }
 
-    /** Populates a card with the order details and its next possible action. */
+    /**
+     * Displays one order and configures its status action.
+     *
+     * @param holder reusable card to update
+     * @param position index of the order in the adapter
+     */
     @Override
     public void onBindViewHolder(@NonNull OrderViewHolder holder, int position) {
+        // Fill in the order ID, customer, pickup, total, status, and purchased items.
         Order order = orders.get(position);
         holder.orderId.setText("Order " + order.orderID);
         holder.customerId.setText("Customer: " + order.userID);
@@ -102,12 +130,14 @@ public class StaffOrderAdapter extends RecyclerView.Adapter<StaffOrderAdapter.Or
         else color = Color.rgb(81, 102, 85);
         holder.status.setBackgroundTintList(ColorStateList.valueOf(color));
 
+        // Enable the next action only for a loaded, non-pending order with items.
         String next = OrderStatus.next(order.status);
         boolean pending = pendingOrders.contains(order.orderID);
         boolean enabled = actionsEnabled && !pending && next != null
                 && !itemsByOrder.getOrDefault(order.orderID, Collections.emptyList()).isEmpty();
         holder.advance.setText(pending ? "Updating..." : OrderStatus.nextAction(order.status));
         holder.advance.setEnabled(enabled);
+        // Forward the tap to the fragment when the action is allowed.
         holder.advance.setOnClickListener(v -> {
             if (listener != null && enabled) {
                 listener.onAdvanceStatus(order);
@@ -115,25 +145,37 @@ public class StaffOrderAdapter extends RecyclerView.Adapter<StaffOrderAdapter.Or
         });
     }
 
-    /** Returns the number of orders currently displayed. */
+    /**
+     * Returns the number of order cards to display.
+     *
+     * @return number of active orders in the adapter
+     */
     @Override
     public int getItemCount() {
 
         return orders.size();
     }
 
-    /** Builds readable text for each item in a customer's order. */
+    /**
+     * Builds a readable list of quantities, names, and applicable customization options.
+     *
+     * @param items purchased items for one order
+     * @return multiline item summary or a fallback message
+     */
     private String createItemSummary(List<OrderItem> items) {
+        // Use a fallback if the order has no item details.
         if (items == null || items.isEmpty()) return "No order items found";
         StringBuilder result = new StringBuilder();
+        // Build one line of text per purchased item.
         for (OrderItem item : items) {
             if (result.length() > 0) result.append("\n");
+            // Look up the product name, falling back to its ID if needed.
             String itemName = itemNames.get(item.itemID);
             if (itemName == null) {
                 itemName = "Menu item " + item.itemID;
             }
             result.append(item.quantity).append("x ").append(itemName);
-
+            // Collect only the customization choices that apply to this item.
             StringBuilder options = new StringBuilder();
             if (item.size != null && !"n/a".equalsIgnoreCase(item.size)) {
                 options.append(item.size);
@@ -146,6 +188,7 @@ public class StaffOrderAdapter extends RecyclerView.Adapter<StaffOrderAdapter.Or
                 if (options.length() > 0) options.append(", ");
                 options.append(item.extraShots).append(" extra shot(s)");
             }
+            // Append the customization summary only when it is not empty.
             if (options.length() > 0) result.append(" ( ").append(options).append(" )");
         }
         return result.toString();
@@ -156,16 +199,24 @@ public class StaffOrderAdapter extends RecyclerView.Adapter<StaffOrderAdapter.Or
         final TextView orderId, customerId, pickup, total, status, items;
         final Button advance;
 
-        /** Finds the views belonging to this order card. */
-        OrderViewHolder(@NonNull View itemView) {
-            super(itemView);
-            orderId = itemView.findViewById(R.id.textStaffOrderId);
-            customerId = itemView.findViewById(R.id.textStaffCustomerId);
-            pickup = itemView.findViewById(R.id.textStaffPickup);
-            total = itemView.findViewById(R.id.textStaffTotal);
-            status = itemView.findViewById(R.id.textStaffStatus);
-            items = itemView.findViewById(R.id.textStaffItems);
-            advance = itemView.findViewById(R.id.buttonStaffNextStatus);
+        /**
+         * Retrieves the order card views from the binding.
+         *
+         * @param binding generated binding for item_staff_order.xml
+         */
+        OrderViewHolder(@NonNull ItemStaffOrderBinding binding) {
+
+            // Pass the root layout to RecyclerView.
+            super(binding.getRoot());
+
+            // Connect the order card views using View Binding.
+            orderId = binding.textStaffOrderId;
+            customerId = binding.textStaffCustomerId;
+            pickup = binding.textStaffPickup;
+            total = binding.textStaffTotal;
+            status = binding.textStaffStatus;
+            items = binding.textStaffItems;
+            advance = binding.buttonStaffNextStatus;
         }
     }
 }

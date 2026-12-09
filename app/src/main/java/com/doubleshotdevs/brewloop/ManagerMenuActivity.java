@@ -26,26 +26,47 @@ import com.google.firebase.database.ValueEventListener;
 import java.util.ArrayList;
 import java.util.List;
 /**
- * Lets a manager add, edit, delete, and mark menu items as sold out. Changes
- * are written to the "MenuItems" node in Firebase and appear live on the
- * customer menu.
+ * Provides managers with tools to maintain the BrewLoop menu.
+ *
+ * <p>Managers can add new products, edit existing product information,
+ * and change product availability. Menu information is stored in the
+ * Firebase Realtime Database under the {@code MenuItems} node, allowing
+ * changes to appear on the customer menu.</p>
+ *
+ * <p>Access is restricted to authenticated users with the manager role.
+ * Firebase database rules provide additional protection for database writes.
  */
 public class ManagerMenuActivity extends AppCompatActivity {
-
+    /** RecyclerView displaying the menu products available for management. */
     private RecyclerView managerMenuList;
+    /** Adapter responsible for displaying and handling manager menu actions. */
     private ManagerMenuAdapter adapter;
-
+    /** List containing the menu products retrieved from Firebase. */
     private final List<MenuProduct> products = new ArrayList<>();
-
+    /** Firebase reference to the menu products database node. */
     private DatabaseReference menuRef;
+    /** Listener that receives real-time updates to the menu products. */
     private ValueEventListener menuListener;
-
+    /** Button used to open the dialog for adding a new product. */
     private Button btnAddProduct;
+    /** Button used by the manager to sign out of the application. */
     private Button btnManagerSignOut;
 
-    /** The manager access check in progress, cancelled if the screen closes first. */
+    /**
+     * Tracks the manager access verification request.
+     * The request is cancelled if the activity closes before verification finishes.
+     */
     private UserRepository.PendingLoad accessCheck;
-
+    /**
+     * Initializes the manager menu screen and configures its controls.
+     *
+     * <p>Sets up the product list, sign-out button, and product management
+     * callbacks. Verifies that the current user has manager access before
+     * enabling menu management and loading products from Firebase.</p>
+     *
+     * @param savedInstanceState previously saved activity state, or
+     *                           {@code null} when created for the first time
+     */
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -92,7 +113,13 @@ public class ManagerMenuActivity extends AppCompatActivity {
             loadProducts();
         });
     }
-
+    /**
+     * Loads menu products from Firebase and listens for database updates.
+     *
+     * <p>Each product is converted into a {@link MenuProduct} object and
+     * assigned its Firebase database key as its item ID. The adapter is
+     * refreshed whenever the menu data changes.</p>
+     */
     private void loadProducts() {
 
         menuListener = new ValueEventListener() {
@@ -130,9 +157,18 @@ public class ManagerMenuActivity extends AppCompatActivity {
         menuRef.addValueEventListener(menuListener);
     }
     /**
-     * Shows the add/edit dialog.
+     * Displays a dialog for creating a new product or editing an existing one.
      *
-     * @param existingItem the item to edit, or null to add a new item
+     * <p>The dialog collects the product name, category, description, price,
+     * image, availability, and customization status. When editing an existing
+     * product, its customization options, customization prices, and remote
+     * image URL are preserved.</p>
+     *
+     * <p>Validates the required fields and price before saving the product
+     * to Firebase.</p>
+     *
+     * @param existingItem the product being edited, or {@code null} when
+     *                     creating a new product
      */
     private void showProductDialog(MenuProduct existingItem) {
 
@@ -364,7 +400,12 @@ public class ManagerMenuActivity extends AppCompatActivity {
 
         dialog.show();
     }
-
+    /**
+     * Creates an EditText field with the specified hint and default styling.
+     *
+     * @param hint the placeholder text displayed in the input field
+     * @return a configured EditText ready to be added to the dialog layout
+     */
     private EditText createInput(String hint) {
 
         EditText input = new EditText(this);
@@ -380,7 +421,15 @@ public class ManagerMenuActivity extends AppCompatActivity {
 
         return input;
     }
-
+    /**
+     * Adds a new product to the Firebase menu database.
+     *
+     * <p>A new Firebase database key is generated for the product.
+     * Displays a confirmation message when the operation succeeds
+     * or an error message when it fails.</p>
+     *
+     * @param item the new menu product to save
+     */
     private void addProduct(MenuProduct item) {
 
         DatabaseReference newItemRef = menuRef.push();
@@ -404,7 +453,14 @@ public class ManagerMenuActivity extends AppCompatActivity {
                         ).show()
                 );
     }
-
+    /**
+     * Updates an existing product in the Firebase menu database.
+     *
+     * <p>The product is identified by its Firebase item ID. If the ID
+     * is missing, the update is skipped.</p>
+     *
+     * @param item the updated menu product containing its existing item ID
+     */
     private void updateProduct(MenuProduct item) {
 
         if (item.getItemId() == null) {
@@ -431,6 +487,15 @@ public class ManagerMenuActivity extends AppCompatActivity {
                         ).show()
                 );
     }
+    /**
+     * Changes a product's availability between available and sold out.
+     *
+     * <p>Displays a confirmation dialog before updating the product's
+     * {@code isAvailable} field in Firebase. The product remains in the
+     * database and can be made available again later.</p>
+     *
+     * @param item the menu product whose availability will be changed
+     */
     private void toggleProductAvailability(MenuProduct item) {
 
         boolean makeAvailable = !item.isAvailable();
@@ -475,7 +540,13 @@ public class ManagerMenuActivity extends AppCompatActivity {
                 .show();
     }
 
-
+    /**
+     * Cleans up pending access checks and Firebase listeners when the
+     * activity is destroyed.
+     *
+     * <p>Cancels any unfinished manager access verification and removes
+     * the menu database listener to prevent unnecessary callbacks.</p>
+     */
     @Override
     protected void onDestroy() {
         super.onDestroy();

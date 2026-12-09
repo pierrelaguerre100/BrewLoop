@@ -12,8 +12,8 @@ import java.util.Calendar;
 import java.util.Locale;
 
 /**
- * Shows the customer's cart and lets them remove items and choose a pickup
- * time. Saving the order to Firebase is added on top of this screen.
+ * Activity showing the customer's cart items, allowing item removal, quantity updates,
+ * and pickup time selection.
  */
 public class CartActivity extends AppCompatActivity {
 
@@ -25,6 +25,12 @@ public class CartActivity extends AppCompatActivity {
     private Button pickupButton;
     private String pickupTime;
 
+    /**
+     * Initializes the cart activity, verifies signed-in user session, binds UI views,
+     * and sets up the RecyclerView adapter and listeners.
+     *
+     * @param savedInstanceState saved instance state bundle
+     */
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -52,13 +58,13 @@ public class CartActivity extends AppCompatActivity {
         showTotal();
     }
 
-    /** Updates the total shown under the list. */
+    /** Updates the total price shown under the cart list. */
     private void showTotal() {
         totalView.setText(String.format(Locale.US, "Total: $%.2f",
                 Cart.getInstance().getTotal()));
     }
 
-    /** Opens a time picker and keeps the chosen time if it is valid. */
+    /** Opens a time picker dialog and validates the chosen pickup time against operating hours. */
     private void choosePickupTime() {
         Calendar now = Calendar.getInstance();
         new TimePickerDialog(this, (view, hour, minute) -> {

@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+
+<!-- Main vertical layout for the Favorites screen. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -8,6 +10,7 @@
     android:paddingHorizontal="16dp"
     android:paddingTop="12dp">
 
+    <!-- Displays the BrewLoop brand name. -->
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -17,6 +20,7 @@
         android:textSize="20sp"
         android:textStyle="bold" />
 
+    <!-- Displays the Favorites screen title. -->
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -27,6 +31,8 @@
         android:textSize="30sp"
         android:textStyle="bold" />
 
+    <!-- Displays loading, empty-list, or Firebase error messages.
+         Hidden by default and controlled by FavoriteActivity. -->
     <TextView
         android:id="@+id/favoriteEmpty"
         android:layout_width="match_parent"
@@ -37,6 +43,9 @@
         android:textColor="@color/menu_text_secondary"
         android:visibility="gone" />
 
+    <!-- Displays favorite products using MenuAdapter.
+         Layout weight allows the list to fill the remaining space
+         without pushing the bottom navigation off the screen. -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/favoriteList"
         android:layout_width="match_parent"
@@ -44,6 +53,8 @@
         android:layout_marginTop="12dp"
         android:layout_weight="1" />
 
+    <!-- Reuses the shared navigation layout containing
+         Home, Menu, Favorites, and Cart icons. -->
     <include
         layout="@layout/view_customer_navigation" />
 

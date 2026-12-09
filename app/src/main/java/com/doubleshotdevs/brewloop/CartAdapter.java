@@ -11,12 +11,18 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Shows one row per {@link CartItem} with its quantity, line total, and a remove button.
+ * Adapter that populates the cart RecyclerView with {@link CartItem} rows,
+ * displaying quantity, line totals, option details, and remove buttons.
  */
 public class CartAdapter extends RecyclerView.Adapter<CartAdapter.Holder> {
 
-    /** Called when the customer removes a line. */
+    /** Callback interface invoked when an item is removed from the cart. */
     public interface OnRemove {
+        /**
+         * Called when remove is requested for an item at position.
+         *
+         * @param position adapter position of the item to remove
+         */
         void onRemove(int position);
     }
 
@@ -24,8 +30,10 @@ public class CartAdapter extends RecyclerView.Adapter<CartAdapter.Holder> {
     private final OnRemove listener;
 
     /**
-     * @param items    the cart lines to show
-     * @param listener called with the position of a line to remove
+     * Constructs a CartAdapter with the list of cart items and remove listener.
+     *
+     * @param items    list of cart items
+     * @param listener callback for remove action
      */
     public CartAdapter(List<CartItem> items, OnRemove listener) {
         this.items = items;
@@ -71,6 +79,13 @@ public class CartAdapter extends RecyclerView.Adapter<CartAdapter.Holder> {
             }
         });
     }
+
+    /**
+     * Generates a description string for selected customization options.
+     *
+     * @param item cart item
+     * @return formatted options description
+     */
     private String describeOptions(CartItem item) {
         StringBuilder options = new StringBuilder();
 
@@ -106,12 +121,17 @@ public class CartAdapter extends RecyclerView.Adapter<CartAdapter.Holder> {
         return items.size();
     }
 
-    /** Holds the views of one cart row. */
+    /** ViewHolder class holding references to views for each cart row. */
     public static class Holder extends RecyclerView.ViewHolder {
         final TextView name;
         final TextView details;
         final Button remove;
 
+        /**
+         * Constructs a Holder for the given cart row view.
+         *
+         * @param view root view of the cart item layout
+         */
         Holder(View view) {
             super(view);
             name = view.findViewById(R.id.cartItemName);
