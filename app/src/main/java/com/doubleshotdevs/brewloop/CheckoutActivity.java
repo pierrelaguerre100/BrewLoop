@@ -86,13 +86,19 @@ public class CheckoutActivity extends AppCompatActivity {
 
         Button dateButton = findViewById(R.id.pickupDateButton);
         Button timeButton = findViewById(R.id.pickupTimeButton);
-        dateButton.setOnClickListener(v -> chooseDate());
-        timeButton.setOnClickListener(v -> chooseTime());
+
+        dateButton.setOnClickListener(v -> { if (!submitting) chooseDate(); });
+        timeButton.setOnClickListener(v -> { if (!submitting) chooseTime(); });
         findViewById(R.id.placeOrderButton).setOnClickListener(v -> placeOrder());
-        findViewById(R.id.checkoutBackButton).setOnClickListener(v -> finish());
-        findViewById(R.id.checkoutMenuButton).setOnClickListener(v ->
-                startActivity(new Intent(this, MenuActivity.class)));
-        findViewById(R.id.checkoutCancelButton).setOnClickListener(v -> finish());
+        findViewById(R.id.checkoutBackButton).setOnClickListener(v -> { if (!submitting) finish(); });
+        findViewById(R.id.checkoutMenuButton).setOnClickListener(v -> {
+            if (!submitting) startActivity(new Intent(this, MenuActivity.class));
+        });
+        findViewById(R.id.checkoutCancelButton).setOnClickListener(v -> { if (!submitting) finish(); });
+        getOnBackPressedDispatcher().addCallback(this,
+                new androidx.activity.OnBackPressedCallback(true) {
+            @Override public void handleOnBackPressed() { if (!submitting) finish(); }
+                });
         findViewById(R.id.clearCartButton).setOnClickListener(v -> {
             if (submitting) return;
             Cart.getInstance().clear();
@@ -249,17 +255,22 @@ public class CheckoutActivity extends AppCompatActivity {
             total = Cart.getInstance().getTotal();
         }
         double discount = rewardCheckbox.isChecked() ? Math.min(total, rewardDiscountForCart()) : 0;
-        double rate = taxRate == null ? 0 : taxRate;
+        double rate = validTaxRate() ? taxRate : 0;
         long taxableCents = Math.round((total - discount) * 100);
         double tax = Math.round(taxableCents * rate) /100.0;
         ((TextView) findViewById(R.id.cartSubtotal)).setText(String.format(Locale.US, "Subtotal: $%.2f", total));
         TextView discountView = findViewById(R.id.cartDiscount);
         discountView.setVisibility(discount > 0 ? View.VISIBLE : View.GONE);
         discountView.setText(String.format(Locale.US, "Reward: -$%.2f", discount));
-        ((TextView) findViewById(R.id.cartTax)).setText(taxRate == null
+        ((TextView) findViewById(R.id.cartTax)).setText(!validTaxRate()
                 ? "Tax: loading…"
                 : String.format(Locale.US, "Tax: $%.2f", tax));
-        ((TextView) findViewById(R.id.cartTotal)).setText(String.format(Locale.US, "Total: $%.2f", total - discount + tax));
+        ((TextView) findViewById(R.id.cartTotal)).setText(validTaxRate()
+                ? String.format(Locale.US, "Total: $%.2f", total - discount + tax)
+                : "Total: waiting for tax rate");
+        placeOrderButton.setEnabled(!submitting && validTaxRate()
+                && !Cart.getInstance().getItems().isEmpty());
+
         if (Cart.getInstance().getItems().isEmpty()) {
             TextView empty = new TextView(this);
             empty.setText("Your cart is empty.");
@@ -300,18 +311,33 @@ public class CheckoutActivity extends AppCompatActivity {
 
     private Double taxRate;
 
+    private boolean validTaxRate() {
+        return taxRate != null && Double.isFinite(taxRate)
+                && taxRate >= 0 && taxRate <= 1;
+    }
+
     /** Loads current tax rate settings from Firebase. */
     private void loadTaxRate() {
+        taxRate = null;
+        renderCart();
         FirebaseAccess.node(FirebaseNodes.SETTINGS).child("taxRate")
                 .addListenerForSingleValueEvent(new ValueEventListener() {
                     @Override
                     public void onDataChange(@NonNull DataSnapshot snapshot) {
-                        taxRate = snapshot.getValue(Double.class);
+                        if (isFinishing() || isDestroyed()) return;
+                        Object value = snapshot.getValue();
+                        taxRate = value instanceof Number ? ((Number) value).doubleValue() : null;
+                        if (!validTaxRate()) validationMessage.setText("Invalid tax rate.");
+                        else validationMessage.setText("");
                         renderCart();
                     }
 
                     @Override
                     public void onCancelled(@NonNull DatabaseError error) {
+                        if (isFinishing() || isDestroyed()) return;
+                        taxRate = null;
+                        validationMessage.setText("Tax rate unavailable. Reopen Cart to retry. ");
+                        renderCart();
                     }
                 });
     }
@@ -396,6 +422,10 @@ public class CheckoutActivity extends AppCompatActivity {
             Toast.makeText(this, "Add an item before checking out", Toast.LENGTH_SHORT).show();
             return;
         }
+        if (!validTaxRate()) {
+            validationMessage.setText("Please wait for a valid tax rate.");
+            return;
+        }
         if (!validatePickup()) return;
 
         if (pendingOrderId == null) pendingOrderId = orderRepository.newOrderId();
@@ -409,25 +439,48 @@ public class CheckoutActivity extends AppCompatActivity {
         }
         submitting = true;
         placeOrderButton.setEnabled(false);
-        orderRepository.submitOrder(pendingOrderId, date, time, lines, rewardCheckbox.isChecked(),result -> {
+        rewardCheckbox.setEnabled(false);
+        findViewById(R.id.pickupDateButton).setEnabled(false);
+        findViewById(R.id.pickupTimeButton).setEnabled(false);
+        orderRepository.submitOrder(pendingOrderId, date, time, lines,
+                rewardCheckbox.isChecked(), taxRate, result -> {
             if (isFinishing() || isDestroyed()) return;
             submitting = false;
-            placeOrderButton.setEnabled(true);
+            rewardCheckbox.setEnabled(true);
+            findViewById(R.id.pickupDateButton).setEnabled(true);
+            findViewById(R.id.pickupTimeButton).setEnabled(true);
+            renderCart();
+            if (result.getStatus() == OrderSubmitResult.Status.TAX_CHANGED) {
+                Toast.makeText(this, "Tax changed. Review the updated total and try again.",
+                        Toast.LENGTH_LONG).show();
+                loadTaxRate();
+                return;
+            }
             if (result.isPlaced()) {
-                Cart.getInstance().clear();
+                Session.clearCartIfOwnedBy(customerId);
                 Toast.makeText(this, "Order placed! Pay at pickup.", Toast.LENGTH_LONG).show();
+                com.google.firebase.auth.FirebaseUser current =
+                        com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
+                if (current == null || !customerId.equals(current.getUid())) return;
                 OrderTrackingActivity.open(this, result.getOrderId(), customerId);
                 finish();
             } else {
-                String error = "Order was not saved: " + result.getStatus();
-                if (result.getProblem()
-                        == OrderValidator.Problem.ITEM_UNAVAILABLE) {
-
+                String error;
+                OrderValidator.Problem problem = result.getProblem();
+                if (result.getStatus() == OrderSubmitResult.Status.UNCERTAIN) {
+                    error = "Order result not confirmed. Retry the same order; do not create a new one.";
+                } else if (result.getStatus() == OrderSubmitResult.Status.NOT_ENOUGH_POINTS) {
+                    error = "You no longer have enough points for the reward. Review your order.";
+                    loadPointsBalance();
+                } else if (problem == OrderValidator.Problem.ITEM_UNAVAILABLE) {
                     error = "One or more items in your cart are sold out. Please remove them before placing your order.";
-
-                } else if (result.getProblem() != null) {
-
-                    error += " (" + result.getProblem() + ")";
+                } else if (problem == OrderValidator.Problem.INVALID_QUANTITY) {
+                    error = "One of your items has an invalid quantity. Check the quantities and try again.";
+                } else if (problem == OrderValidator.Problem.TOO_MANY_LINES) {
+                    error = "Your cart has too many different items. Remove some and try again.";
+                } else {
+                    error = "Order was not saved: " + result.getStatus();
+                    if (problem != null) error += " (" + problem + ")";
                 }
                 validationMessage.setText(error);
                 Toast.makeText(this, error, Toast.LENGTH_LONG).show();
