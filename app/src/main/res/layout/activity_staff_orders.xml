@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Root container for the staff screen. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/staffHostRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#F6F1EB">
 
+    <!-- StaffOrdersActivity attaches StaffOrdersFragment to this container. -->
     <androidx.fragment.app.FragmentContainerView
         android:id="@+id/staffFragmentContainer"
         android:layout_width="match_parent"

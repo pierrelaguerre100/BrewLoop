@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Reusable background for the Active and Ready staff summary cards. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
+    <!-- Light coffee-cream fill. -->
     <solid android:color="#EFE4D9" />
+    <!-- Rounded corners soften the summary card edges. -->
     <corners android:radius="14dp" />
 </shape>

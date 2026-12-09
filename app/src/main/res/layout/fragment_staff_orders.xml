@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Vertical staff dashboard with a header, summary counts, and a live order list. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
@@ -8,15 +10,18 @@
     android:paddingEnd="16dp"
     android:paddingTop="18dp">
 
+    <!-- BrewLoop staff section label. -->
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
         android:text="BREWLOOP  /  STAFF"
         android:textSize="12sp"
         android:textStyle="bold"
         android:letterSpacing="0.13"
         android:textColor="#956240" />
 
+    <!-- Main heading for the live order queue. -->
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -26,6 +31,7 @@
         android:textSize="29sp"
         android:textColor="#302016" />
 
+    <!-- Personalized greeting updated from the staff profile in Firebase. -->
     <TextView
         android:id="@+id/textGreetingStaff"
         android:layout_width="match_parent"
@@ -36,6 +42,7 @@
         android:textStyle="bold"
         android:textColor="#684A38" />
 
+    <!-- Connection, loading, queue, or error message updated by the fragment. -->
     <TextView
         android:id="@+id/textStaffConnection"
         android:layout_width="match_parent"
@@ -45,6 +52,7 @@
         android:textSize="13sp"
         android:textColor="#715B4A" />
 
+    <!-- Signs the staff member out through the shared session logic. -->
     <Button
         android:id="@+id/buttonStaffSignOut"
         android:layout_width="wrap_content"
@@ -55,21 +63,28 @@
         android:textAllCaps="false"
         android:backgroundTint="#684A38" />
 
-
-    <LinearLayout
+    <!-- Display two equally sized summary cards using a chain. -->
+    <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:orientation="horizontal">
+        android:layout_marginTop="16dp">
 
+        <!-- Active orders summary card. -->
         <LinearLayout
+            android:id="@+id/staffActiveCard"
             android:layout_width="0dp"
             android:layout_height="88dp"
-            android:layout_weight="1"
+            android:layout_marginEnd="12dp"
             android:padding="14dp"
             android:orientation="vertical"
-            android:background="@drawable/staff_summary_card">
+            android:background="@drawable/staff_summary_card"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/staffReadyCard"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintHorizontal_chainStyle="spread"
+            app:layout_constraintHorizontal_weight="1">
 
+            <!-- Displays the number of unfinished orders. -->
             <TextView
                 android:id="@+id/textStaffActiveCount"
                 android:layout_width="wrap_content"
@@ -78,43 +93,53 @@
                 android:textStyle="bold"
                 android:textColor="#332117"
                 android:textSize="24sp" />
+
+            <!-- Label for the active order count. -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/active_orders"
                 android:textColor="#715B4A"
                 android:textSize="12sp" />
+
         </LinearLayout>
 
-        <Space
-            android:layout_width="12dp"
-            android:layout_height="1dp" />
-
+        <!-- Ready for pickup summary card. -->
         <LinearLayout
+            android:id="@+id/staffReadyCard"
             android:layout_width="0dp"
             android:layout_height="88dp"
-            android:layout_weight="1"
             android:orientation="vertical"
             android:padding="14dp"
-            android:background="@drawable/staff_summary_card">
+            android:background="@drawable/staff_summary_card"
+            app:layout_constraintStart_toEndOf="@id/staffActiveCard"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintHorizontal_weight="1">
 
+            <!-- Displays the number of ready orders. -->
             <TextView
                 android:id="@+id/textStaffReadyCount"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="0"
                 android:textStyle="bold"
-                android:textSize="24sp"
-                android:textColor="#332117" />
+                android:textColor="#332117"
+                android:textSize="24sp" />
+
+            <!-- Label for the ready order count. -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Ready for pickup"
                 android:textColor="#715B4A"
                 android:textSize="12sp" />
-        </LinearLayout>
-    </LinearLayout>
 
+        </LinearLayout>
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+    <!-- Heading above the incoming order list. -->
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -125,6 +150,7 @@
         android:textSize="18sp"
         android:textColor="#302016" />
 
+    <!-- RecyclerView fills the remaining space and displays reusable order cards. -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/recyclerStaffOrders"
         android:layout_width="match_parent"

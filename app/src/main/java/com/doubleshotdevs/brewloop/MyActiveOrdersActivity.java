@@ -22,7 +22,7 @@ import com.google.firebase.database.Query;
 import com.google.firebase.database.ValueEventListener;
 
 /**
- * Lists the customer's active orders only.
+ * Lists only the signed-in customer’s unfinished orders and opens their live tracking screen.
  */
 public class MyActiveOrdersActivity extends AppCompatActivity {
     private LinearLayout listContainer;
@@ -32,7 +32,12 @@ public class MyActiveOrdersActivity extends AppCompatActivity {
     private String customerId;
     private Button backHomeButton;
 
-    /** Opens the active list. Identity is obtained from Firebase Auth, not the argument. */
+    /**
+     * Opens the active-orders list.
+     *
+     * @param context caller opening this Activity
+     * @param userID compatibility argument; Firebase Auth supplies the actual UID
+     */
     public static void open(Context context, String userID) {
         Intent intent = new Intent(context, MyActiveOrdersActivity.class);
         intent.putExtra("customerID", userID);
@@ -49,6 +54,7 @@ public class MyActiveOrdersActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_my_active_orders);
 
+        // Find the views and connect the Back to Home button.
         listContainer = findViewById(R.id.activeOrdersList);
         messageText = findViewById(R.id.textActiveOrdersMessage);
         backHomeButton = findViewById(R.id.buttonBackHome);
@@ -63,6 +69,7 @@ public class MyActiveOrdersActivity extends AppCompatActivity {
             finish();
         });
 
+        // Use the authenticated customer ID, not the ID passed in the Intent.
         customerId = Session.requireSignedInUid(this);
 
         if (customerId == null) {
@@ -76,24 +83,34 @@ public class MyActiveOrdersActivity extends AppCompatActivity {
         myOrdersQuery = orders.orderByChild("userID").equalTo(customerId);
     }
 
-    /** Starts listening for changes to the customer's orders. */
+    /** Starts listening to the current customer’s orders while the screen is visible. */
     @Override
     protected void onStart() {
         super.onStart();
+        // Stop if the query is missing or the signed-in account has changed.
         if (myOrdersQuery == null) return;
         if (FirebaseAccess.auth().getCurrentUser() == null ||
                 !customerId.equals(FirebaseAccess.auth().getCurrentUser().getUid())) {
             finish();
             return;
         }
+        // Clear old views and show a loading message before listening.
         listContainer.removeAllViews();
         messageText.setText("Loading active orders...");
         myOrdersListener = new ValueEventListener() {
+
+            /**
+             * Filters, sorts, and displays the customer’s active orders.
+             *
+             * @param snapshot latest results from the customer-specific Firebase query
+             */
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
+                // Ignore old callbacks and rebuild the list instead of adding duplicate buttons.
                 if (myOrdersListener != this) return;
                 listContainer.removeAllViews();
                 List<Order> active = new ArrayList<>();
+                // Keep only records owned by this customer with an active status.
                 for (DataSnapshot child : snapshot.getChildren()) {
                     Order order = child.getValue(Order.class);
                     if (order == null || child.getKey() == null ||
@@ -101,17 +118,25 @@ public class MyActiveOrdersActivity extends AppCompatActivity {
                     order.orderID = child.getKey();
                     active.add(order);
                 }
+                // Sort chronologically and create one tracking button per order.
                 Collections.sort(active, new StaffPickupOrder());
                 for (Order order : active) {
                     addOrderButton(order.orderID, order.status, order.pickupDate, order.pickupTime);
                 }
+                // Show either an empty-state message or instructions for selecting an order.
                 messageText.setText(active.isEmpty()
                         ? "You have no active orders. Past orders are in Order History."
                         : "Tap an order to see its live progress.");
             }
 
+            /**
+             * Clears the list and displays the read error.
+             *
+             * @param error reason the order query failed
+             */
             @Override
             public void onCancelled(@NonNull DatabaseError error) {
+                // Ignore stale errors and clear the list on failure.
                 if (myOrdersListener != this) return;
                 listContainer.removeAllViews();
                 messageText.setText("Unable to load orders: " + error.getMessage());
@@ -123,6 +148,7 @@ public class MyActiveOrdersActivity extends AppCompatActivity {
     /** Removes the listener to avoid duplicate callbacks when returning to the screen. */
     @Override
     protected void onStop() {
+        // Detach the query listener to avoid callbacks when the screen is hidden.
         if (myOrdersQuery != null && myOrdersListener != null) {
             myOrdersQuery.removeEventListener(myOrdersListener);
             myOrdersListener = null;
@@ -131,20 +157,21 @@ public class MyActiveOrdersActivity extends AppCompatActivity {
     }
 
     /**
-     * Adds one simple button for an active order.
-     * Tapping it opens the detailed tracking screen.
+     * Creates a clickable button with an order’s ID, status, and pickup information.
      *
-     * @param orderId Firebase order key
+     * @param orderId Firebase key of the selected order
      * @param status current order status
-     * @param pickupDate scheduled pickup date
-     * @param pickupTime scheduled pickup time
+     * @param pickupDate stored pickup date
+     * @param pickupTime stored pickup time
      */
     private void addOrderButton(String orderId, String status, String pickupDate, String pickupTime) {
+        // Create the button text using the shared status and pickup formatting helpers.
         Button button = new Button(this);
         button.setText("Order #" + orderId + "  •  "
                 + OrderStatus.displayName(status) + "\nPickup "
                 + PickupDateTimeFormatter.format(pickupDate, pickupTime));
         button.setAllCaps(false);
+        // Open tracking for this order when the customer taps its button.
         button.setOnClickListener(v -> {OrderTrackingActivity.open(this, orderId, customerId);
         });
         listContainer.addView(button);

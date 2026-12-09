@@ -1,24 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Scrollable customer screen for selecting an unfinished order. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#F6F1EB">
 
+    <!-- Stack the headings, message, dynamic order list, and back button vertically. -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:padding="24dp"
         android:orientation="vertical">
 
+        <!-- BrewLoop customer section label. -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
             android:text="BREWLOOP / CUSTOMER"
             android:letterSpacing="0.12"
             android:textColor="#86593F"
             android:textStyle="bold"
             android:textSize="12sp" />
 
+        <!-- Page heading. -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -28,6 +33,7 @@
             android:textStyle="bold"
             android:textSize="29sp" />
 
+        <!-- Displays loading, empty-list, instructions, or error text. -->
         <TextView
             android:id="@+id/textActiveOrdersMessage"
             android:layout_width="match_parent"
@@ -37,6 +43,7 @@
             android:textColor="#725F51"
             android:textSize="14sp" />
 
+        <!-- Java adds one tracking button for each active order to this container. -->
         <LinearLayout
             android:id="@+id/activeOrdersList"
             android:layout_width="match_parent"
@@ -44,6 +51,7 @@
             android:layout_marginTop="16dp"
             android:orientation="vertical" />
 
+        <!-- Returns the customer to Home. -->
         <Button
             android:id="@+id/buttonBackHome"
             android:layout_width="match_parent"

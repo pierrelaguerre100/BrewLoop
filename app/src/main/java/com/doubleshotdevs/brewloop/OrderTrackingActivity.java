@@ -64,7 +64,7 @@ public class OrderTrackingActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_order_tracking);
-
+        // Connect the details and progress labels from the XML layout.
         orderIdText = findViewById(R.id.textTrackingOrderId);
         pickupText = findViewById(R.id.textTrackingPickup);
         totalText = findViewById(R.id.textTrackingTotal);
@@ -74,7 +74,7 @@ public class OrderTrackingActivity extends AppCompatActivity {
         stepPreparing = findViewById(R.id.textStepPreparing);
         stepReady = findViewById(R.id.textStepReady);
         stepCompleted = findViewById(R.id.textStepCompleted);
-
+        // Back button that returns to the active orders list.
         backMyActiveOrders = findViewById(R.id.buttonBackMyActiveOrders);
 
         // Return to the My Active Orders screen when clicked.
@@ -89,13 +89,13 @@ public class OrderTrackingActivity extends AppCompatActivity {
 
         // Always use the authenticated UID, not a caller-supplied ID.
         customerId = Session.requireSignedInUid(this);
-
+        // Stop if there is no usable authenticated customer ID.
         if (customerId == null || customerId.trim().isEmpty()) {
             Toast.makeText(this, "Missing customer ID", Toast.LENGTH_SHORT).show();
             finish();
             return;
         }
-
+        // Read the selected order ID and stop if it is missing.
         String orderId = getIntent().getStringExtra(EXTRA_ORDER_ID);
         if (orderId == null || orderId.trim().isEmpty()) {
             Toast.makeText(this, "Missing order ID", Toast.LENGTH_SHORT).show();
@@ -110,7 +110,7 @@ public class OrderTrackingActivity extends AppCompatActivity {
             finish();
             return;
         }
-
+        // Show the order number and point Firebase at the individual order record.
         orderIdText.setText("Order #" + orderId);
         messageText.setText("Loading order information...");
         orderRef = FirebaseAccess.database().getReference("Orders").child(orderId);
@@ -120,17 +120,26 @@ public class OrderTrackingActivity extends AppCompatActivity {
     @Override
     protected void onStart() {
         super.onStart();
+        // Check that the same user is still signed in before reading the order.
         if (orderRef == null) return;
         if (FirebaseAccess.auth().getCurrentUser() == null ||
                 !customerId.equals(FirebaseAccess.auth().getCurrentUser().getUid())) {
             finish();
             return;
         }
+        // Clear the old screen before waiting for the next Firebase result.
         clearOrder("Loading order information...");
 
         orderListener = new ValueEventListener() {
+
+            /**
+             * Refreshes the order details and progress after checking ownership.
+             *
+             * @param snapshot latest record for the selected order
+             */
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
+                // Ignore callbacks from an old listener and handle a missing record.
                 if (orderListener != this) return;
                 if (!snapshot.exists()) {
                     clearOrder("Order not found. Check the order ID.");
@@ -143,12 +152,12 @@ public class OrderTrackingActivity extends AppCompatActivity {
                     clearOrder("This order is not available to your account.");
                     return;
                 }
-
+                // Read pickup date, time, status, and the saved final total.
                 String pickupDate = snapshot.child("pickupDate").getValue(String.class);
                 String pickupTime = snapshot.child("pickupTime").getValue(String.class);
                 String status = snapshot.child("status").getValue(String.class);
                 Double total = snapshot.child("totalPrice").getValue(Double.class);
-
+                // Format the saved values for display and refresh the progress steps.
                 pickupText.setText(PickupDateTimeFormatter.format(pickupDate, pickupTime));
                 totalText.setText(total == null ? "Not set"
                         : String.format(Locale.US, "$%.2f", total));
@@ -157,8 +166,14 @@ public class OrderTrackingActivity extends AppCompatActivity {
                 updateProgress(status);
             }
 
+            /**
+             * Clears the order display if Firebase cannot read the record.
+             *
+             * @param error reason the database read failed
+             */
             @Override
             public void onCancelled(@NonNull DatabaseError error) {
+                // Ignore stale errors and remove any previously displayed details.
                 if (orderListener != this) return;
                 clearOrder("Unable to load order: " + error.getMessage());
             }
@@ -182,12 +197,13 @@ public class OrderTrackingActivity extends AppCompatActivity {
      * @param status latest status received from Firebase
      */
     private void updateProgress(String status) {
+        // Map each valid status to its progress index; unknown statuses use -1.
         int current = -1;
         if (OrderStatus.RECEIVED.equals(status)) current = 0;
         else if (OrderStatus.PREPARING.equals(status)) current = 1;
         else if (OrderStatus.READY.equals(status)) current = 2;
         else if (OrderStatus.COMPLETED.equals(status)) current = 3;
-
+        // Mark the current step and every earlier step as reached.
         updateStep(stepReceived, 0 <= current, "1. Received");
         updateStep(stepPreparing, 1 <= current, "2. Preparing");
         updateStep(stepReady, 2 <= current, "3. Ready for Pickup");
@@ -203,8 +219,13 @@ public class OrderTrackingActivity extends AppCompatActivity {
         }
     }
 
-    /** Clears stale order details and progress when loading or access fails. */
+    /**
+     * Clears stale details and progress, then displays the supplied message.
+     *
+     * @param message reason the order details are unavailable
+     */
     private void clearOrder(String message) {
+        // Reset the visible fields and progress before showing the error.
         pickupText.setText("—");
         totalText.setText("—");
         statusText.setText("Unavailable");

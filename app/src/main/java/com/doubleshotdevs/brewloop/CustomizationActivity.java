@@ -265,13 +265,6 @@ public class CustomizationActivity extends AppCompatActivity {
                         if (large != null) largeSizePrice = large;
                         if (milk != null) milkPrice = milk;
                         if (extraShot != null) extraShotPrice = extraShot;
-
-
-                        Toast.makeText(
-                                CustomizationActivity.this,
-                                "Loaded prices: " + snapshot.getValue(),
-                                Toast.LENGTH_LONG
-                        ).show();
                         updateMilkSpinnerLabels();
                         updatePrice();
                     }
