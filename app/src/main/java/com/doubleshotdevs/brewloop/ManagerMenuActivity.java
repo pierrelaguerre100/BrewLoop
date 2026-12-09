@@ -165,7 +165,8 @@ public class ManagerMenuActivity extends AppCompatActivity {
      * image URL are preserved.</p>
      *
      * <p>Validates the required fields and price before saving the product
-     * to Firebase.</p>
+     * to Firebase. The price must be at least $0.01 and is saved in whole
+     * cents; see {@link MenuPriceInput}.</p>
      *
      * @param existingItem the product being edited, or {@code null} when
      *                     creating a new product
@@ -337,25 +338,23 @@ public class ManagerMenuActivity extends AppCompatActivity {
                             return;
                         }
 
-                        double price;
+                        // Refuse text that is not a number, and prices below one cent,
+                        // which checkout and the order rules would reject. An accepted
+                        // price is saved rounded to whole cents.
+                        long priceCents = MenuPriceInput.parseCents(priceText);
 
-                        try {
-                            price = Double.parseDouble(priceText);
-
-                            if (!Double.isFinite(price) || price < 0) {
-                                throw new NumberFormatException();
-                            }
-
-                        } catch (NumberFormatException e) {
+                        if (priceCents == MenuPriceInput.INVALID) {
 
                             Toast.makeText(
                                     this,
-                                    "Please enter a valid price",
+                                    MenuPriceInput.ERROR_MESSAGE,
                                     Toast.LENGTH_SHORT
                             ).show();
 
                             return;
                         }
+
+                        double price = OrderValidator.toDollars(priceCents);
 
                         MenuProduct item = new MenuProduct(
                                 name,

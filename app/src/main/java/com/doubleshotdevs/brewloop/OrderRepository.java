@@ -273,11 +273,17 @@ public class OrderRepository {
             update.put(FirebaseNodes.ORDER_ITEMS + "/" + line.orderItemID, line);
         }
         if (useReward) {
-            update.put(FirebaseNodes.POINTS_TRANSACTION + "/" + orderId + "_redeem",
+            // The redeem record, the 50-point deduction and the link from the profile to that
+            // record go in the same atomic update as the order: the rules accept a balance
+            // change only with a new record named by the link.
+            String redeemId = orderId + "_redeem";
+            update.put(FirebaseNodes.POINTS_TRANSACTION + "/" + redeemId,
                     new PointsTransaction(uid, orderId, "redeem",
                             -RewardsHelper.POINTS_FOR_FREE_DRINK));
             update.put(FirebaseNodes.USERS + "/" + uid + "/pointsBalance",
                     pointsBalance - RewardsHelper.POINTS_FOR_FREE_DRINK);
+            update.put(FirebaseNodes.USERS + "/" + uid + "/"
+                    + RewardsHelper.POINTS_LAST_TRANSACTION, redeemId);
         }
         return update;
     }

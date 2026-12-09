@@ -1,6 +1,7 @@
 package com.doubleshotdevs.brewloop;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assume.assumeTrue;
 
@@ -164,10 +165,11 @@ public class RulesRestEmulatorTest {
     }
 
     @Test
-    public void pointsBalance_onlyChangesInPermittedSteps() throws Exception {
+    public void pointsBalance_cannotBeChangedByAStandaloneWrite() throws Exception {
         EmulatorAdmin.TestUser customer = newCustomer(60);
         EmulatorAdmin.TestUser other = newCustomer(60);
         EmulatorAdmin.TestUser staff = newStaff("staff");
+        EmulatorAdmin.TestUser manager = newStaff("manager");
         String balance = FirebaseNodes.USERS + "/" + customer.uid + "/pointsBalance";
 
         assertDenied(put(balance, "59", customer));
@@ -176,9 +178,83 @@ public class RulesRestEmulatorTest {
         assertDenied(put(balance, "10", other));
         assertDenied(put(balance, "40", staff));
         assertDenied(put(balance, "-1", staff));
-        // Staff may only increase a balance, which awarding points for an order needs.
-        assertAllowed(put(balance, "64", staff));
-        assertEquals("64", EmulatorAdmin.get(balance).trim());
+        // A balance changes only together with a new points record in the same update, so
+        // a customer cannot spend 50 points without an order, and staff or managers cannot
+        // add points without awarding a completed order.
+        assertDenied(put(balance, "10", customer));
+        assertDenied(put(balance, "64", staff));
+        assertDenied(put(balance, "64", manager));
+        assertEquals("60", EmulatorAdmin.get(balance).trim());
+    }
+
+    @Test
+    public void transactionLink_cannotChangeOnItsOwnOrNameAnUnrelatedRecord() throws Exception {
+        EmulatorAdmin.TestUser customer = newCustomer(110);
+        EmulatorAdmin.TestUser other = newCustomer(60);
+        EmulatorAdmin.TestUser staff = newStaff("staff");
+        String userPath = FirebaseNodes.USERS + "/" + customer.uid;
+        String link = userPath + "/" + RewardsHelper.POINTS_LAST_TRANSACTION;
+        String balance = userPath + "/pointsBalance";
+        String spent = "rest-order-" + random();
+        trackOrder(spent);
+        assertAllowed(patchRoot(customer, redeemUpdate(customer, spent, spent, 60)));
+        assertEquals(spent + "_redeem", EmulatorAdmin.get(link).replace("\"", "").trim());
+
+        // The link alone, naming a new or an existing record.
+        String unused = "rest-order-" + random();
+        trackOrder(unused);
+        assertDenied(put(link, JSONObject.quote(unused + "_redeem"), customer));
+        assertDenied(put(link, JSONObject.quote(spent + "_redeem"), staff));
+        assertDenied(EmulatorAdmin.requestAs("DELETE", link, null, null, customer));
+        // A balance change justified by a record that was already used, or that does not exist.
+        assertDenied(patchRoot(customer, JSONObject.quote(balance) + ":10,"
+                + JSONObject.quote(link) + ":" + JSONObject.quote(spent + "_redeem")));
+        assertDenied(patchRoot(staff, JSONObject.quote(balance) + ":72,"
+                + JSONObject.quote(link) + ":" + JSONObject.quote(unused + "_earn")));
+        // A new redeem record for another customer cannot pay for this customer's order.
+        assertDenied(patchRoot(customer, redeemUpdate(customer, unused, unused, 10)
+                .replace("\"userID\":" + JSONObject.quote(customer.uid) + ",\"orderID\"",
+                        "\"userID\":" + JSONObject.quote(other.uid) + ",\"orderID\"")));
+        // Another user's link cannot be set to this customer's records.
+        assertDenied(put(FirebaseNodes.USERS + "/" + other.uid + "/"
+                + RewardsHelper.POINTS_LAST_TRANSACTION, JSONObject.quote(spent + "_redeem"),
+                customer));
+        // A new profile cannot start with a link.
+        EmulatorAdmin.TestUser fresh = newAccount();
+        assertDenied(put(FirebaseNodes.USERS + "/" + fresh.uid, "{\"userID\":"
+                + JSONObject.quote(fresh.uid) + ",\"fullName\":\"Sam\",\"email\":"
+                + JSONObject.quote(fresh.email) + ",\"role\":\"customer\",\"pointsBalance\":0,"
+                + "\"pointsLastTransaction\":\"x_redeem\"}", fresh));
+
+        assertEquals("60", EmulatorAdmin.get(balance).trim());
+        assertEquals("60", EmulatorAdmin.get(FirebaseNodes.USERS + "/" + other.uid
+                + "/pointsBalance").trim());
+        assertEquals(spent + "_redeem", EmulatorAdmin.get(link).replace("\"", "").trim());
+    }
+
+    @Test
+    public void bundledRedemptions_cannotShareOneDeduction() throws Exception {
+        EmulatorAdmin.TestUser customer = newCustomer(100);
+        String first = "rest-order-" + random();
+        String second = "rest-order-" + random();
+        trackOrder(first);
+        trackOrder(second);
+        String balance = FirebaseNodes.USERS + "/" + customer.uid + "/pointsBalance";
+
+        // Two reward orders in one update that pay 50 points once, or pay 100 points while
+        // linking only one of the two redeem records.
+        assertDenied(patchRoot(customer, redeemUpdate(customer, first, first, 50) + ","
+                + redeemRecords(customer, second, second)));
+        assertDenied(patchRoot(customer, redeemUpdate(customer, first, first, 0) + ","
+                + redeemRecords(customer, second, second)));
+        assertEquals("100", EmulatorAdmin.get(balance).trim());
+        assertEquals("null", EmulatorAdmin.get(FirebaseNodes.ORDERS + "/" + first).trim());
+        assertEquals("null", EmulatorAdmin.get(FirebaseNodes.ORDERS + "/" + second).trim());
+
+        // Redeemed one after the other, each order pays its own 50 points.
+        assertAllowed(patchRoot(customer, redeemUpdate(customer, first, first, 50)));
+        assertAllowed(patchRoot(customer, redeemUpdate(customer, second, second, 0)));
+        assertEquals("0", EmulatorAdmin.get(balance).trim());
     }
 
     @Test
@@ -202,27 +278,35 @@ public class RulesRestEmulatorTest {
                 + redeemPath + "\":" + redeem));
         assertDenied(patchRoot(customer, "\"" + orderPath + "\":" + order + ",\""
                 + redeemPath + "\":" + redeem + ",\"" + balancePath + "\":20"));
+        String linkPath = FirebaseNodes.USERS + "/" + customer.uid + "/"
+                + RewardsHelper.POINTS_LAST_TRANSACTION;
+        // All three parts, but without the link to the redeem record, or linking another one.
+        assertDenied(patchRoot(customer, "\"" + orderPath + "\":" + order + ",\""
+                + redeemPath + "\":" + redeem + ",\"" + balancePath + "\":10"));
+        assertDenied(patchRoot(customer, "\"" + orderPath + "\":" + order + ",\""
+                + redeemPath + "\":" + redeem + ",\"" + balancePath + "\":10,\"" + linkPath
+                + "\":" + JSONObject.quote(orderId + "_earn")));
         assertEquals("null", EmulatorAdmin.get(orderPath).trim());
         assertEquals("60", EmulatorAdmin.get(balancePath).trim());
 
-        // The order, the redeem record, and the 50-point deduction in one update succeed.
+        // The order, the redeem record, the 50-point deduction and the link in one update.
         assertAllowed(patchRoot(customer, "\"" + orderPath + "\":" + order + ",\""
-                + redeemPath + "\":" + redeem + ",\"" + balancePath + "\":10"));
+                + redeemPath + "\":" + redeem + ",\"" + balancePath + "\":10,\"" + linkPath
+                + "\":" + JSONObject.quote(orderId + "_redeem")));
         assertEquals("10", EmulatorAdmin.get(balancePath).trim());
         assertTrue(EmulatorAdmin.getObject(orderPath).getBoolean("rewardApplied"));
     }
 
     @Test
     public void nonAtomicRedemption_isBlocked() throws Exception {
-        // A deduction made on its own cannot be turned into a reward afterwards: the redeem
-        // record and the reward order are refused unless they arrive in the same update as
-        // the deduction. The standalone 50-point deduction itself is still allowed until the
-        // app writes a pointsLastTransaction pointer that the rules can tie it to.
+        // A redemption cannot be split into steps: the 50-point deduction, the redeem record
+        // and the reward order are each refused on their own.
         EmulatorAdmin.TestUser customer = newCustomer(60);
         String orderId = "rest-order-" + random();
         trackOrder(orderId);
         String balancePath = FirebaseNodes.USERS + "/" + customer.uid + "/pointsBalance";
-        assertAllowed(put(balancePath, "10", customer));
+        assertDenied(put(balancePath, "10", customer));
+        assertEquals("60", EmulatorAdmin.get(balancePath).trim());
         assertDenied(put(FirebaseNodes.POINTS_TRANSACTION + "/" + orderId + "_redeem",
                 "{\"userID\":" + JSONObject.quote(customer.uid) + ",\"orderID\":"
                         + JSONObject.quote(orderId) + ",\"type\":\"redeem\",\"points\":-50}",
@@ -417,6 +501,10 @@ public class RulesRestEmulatorTest {
         // The award flag without its ledger record in the same update is refused.
         assertDenied(put(orderPath + "/pointsAwarded", "true", staff));
         assertDenied(patchRoot(staff, award.replace(":0}", ":1}")));
+        // A zero-point award changes no balance, so it must not move the transaction link.
+        assertDenied(patchRoot(staff, award + "," + JSONObject.quote(FirebaseNodes.USERS + "/"
+                + customer.uid + "/" + RewardsHelper.POINTS_LAST_TRANSACTION) + ":"
+                + JSONObject.quote(orderId + "_earn")));
         assertAllowed(patchRoot(staff, award));
         assertDenied(patchRoot(staff, award));
         assertEquals("0", EmulatorAdmin.get(FirebaseNodes.USERS + "/" + customer.uid
@@ -448,6 +536,11 @@ public class RulesRestEmulatorTest {
         // A ledger record and flag for the order, but no balance change at all.
         assertDenied(patchRoot(staff, earnUpdate(earnPath, orderPath, balancePath, customer,
                 orderId, 12, 5).replace(",\"" + balancePath + "\":5", "")));
+        // The right increase, but without the link to the earn record.
+        String link = ",\"" + FirebaseNodes.USERS + "/" + customer.uid + "/"
+                + RewardsHelper.POINTS_LAST_TRANSACTION + "\":" + JSONObject.quote(orderId + "_earn");
+        assertDenied(patchRoot(staff, earnUpdate(earnPath, orderPath, balancePath, customer,
+                orderId, 12, 17).replace(link, "")));
         assertEquals("5", EmulatorAdmin.get(balancePath).trim());
 
         // The app's own shape: a server-side increment of exactly the earned points.
@@ -481,6 +574,117 @@ public class RulesRestEmulatorTest {
                 + "/pointsBalance").trim());
     }
 
+    @Test
+    public void menuPrice_mustBeANumberOfAtLeastOneCentAndOnlyManagersEditTheMenu()
+            throws Exception {
+        EmulatorAdmin.TestUser customer = newCustomer(0);
+        EmulatorAdmin.TestUser staff = newStaff("staff");
+        EmulatorAdmin.TestUser manager = newStaff("manager");
+        String itemPath = FirebaseNodes.MENU_ITEMS + "/rest-price-" + random();
+        createdPaths.add(itemPath);
+        String product = "{\"name\":\"Scone\",\"category\":\"Bakery\",\"description\":\"Test\","
+                + "\"basePrice\":PRICE,\"isAvailable\":true,\"isCustomizable\":false}";
+
+        assertDenied(put(itemPath, product.replace("PRICE", "0"), manager));
+        assertDenied(put(itemPath, product.replace("PRICE", "0.001"), manager));
+        assertDenied(put(itemPath, product.replace("PRICE", "-4.5"), manager));
+        assertDenied(put(itemPath, product.replace("PRICE", "\"4.5\""), manager));
+        assertDenied(put(itemPath, product.replace("PRICE", "4.5"), customer));
+        assertDenied(put(itemPath, product.replace("PRICE", "4.5"), staff));
+        assertEquals("null", EmulatorAdmin.get(itemPath).trim());
+
+        assertAllowed(put(itemPath, product.replace("PRICE", "0.01"), manager));
+        assertAllowed(put(itemPath, product.replace("PRICE", "4.5"), manager));
+        assertDenied(put(itemPath + "/basePrice", "0", manager));
+        assertAllowed(put(itemPath + "/basePrice", "5.25", manager));
+        assertEquals("5.25", EmulatorAdmin.get(itemPath + "/basePrice").trim());
+
+        // Records saved before the rule are not migrated: a manager can still sell out,
+        // restock and delete one whose price would now be refused.
+        String legacyPath = FirebaseNodes.MENU_ITEMS + "/rest-legacy-" + random();
+        seed(legacyPath, product.replace("PRICE", "0"));
+        assertAllowed(put(legacyPath + "/isAvailable", "false", manager));
+        assertAllowed(put(legacyPath + "/isAvailable", "true", manager));
+        assertDenied(put(legacyPath + "/isAvailable", "false", staff));
+        assertAllowed(EmulatorAdmin.requestAs("DELETE", legacyPath, null, null, manager));
+        assertEquals("null", EmulatorAdmin.get(legacyPath).trim());
+    }
+
+    @Test
+    public void earnLedger_mustNameTheAwardedOrderItsCustomerAndTheEarnType() throws Exception {
+        EmulatorAdmin.TestUser customer = newCustomer(0);
+        EmulatorAdmin.TestUser other = newCustomer(0);
+        EmulatorAdmin.TestUser staff = newStaff("staff");
+        String first = "rest-order-" + random();
+        String second = "rest-order-" + random();
+        trackOrder(first);
+        trackOrder(second);
+        String firstPath = FirebaseNodes.ORDERS + "/" + first;
+        String secondPath = FirebaseNodes.ORDERS + "/" + second;
+        for (String id : new String[]{first, second}) {
+            seed(FirebaseNodes.ORDERS + "/" + id, orderJson(id, customer.uid, 12.75, 12, false)
+                    .replace("\"Received\"", "\"Completed\""));
+        }
+        String balance = FirebaseNodes.USERS + "/" + customer.uid + "/pointsBalance";
+        String otherBalance = FirebaseNodes.USERS + "/" + other.uid + "/pointsBalance";
+        String earnPath = FirebaseNodes.POINTS_TRANSACTION + "/" + first + "_earn";
+
+        // The first order's record claiming the second order, or awarding the second order.
+        assertDenied(patchRoot(staff, earnUpdate(earnPath, firstPath, balance, customer,
+                second, 12, 12)));
+        assertDenied(patchRoot(staff, earnUpdate(earnPath, secondPath, balance, customer,
+                first, 12, 12)));
+        // The order's points credited to a different customer.
+        assertDenied(patchRoot(staff, earnUpdate(earnPath, firstPath, otherBalance, other,
+                first, 12, 12)));
+        // An earn written as a redemption.
+        assertDenied(patchRoot(staff, earnUpdate(earnPath, firstPath, balance, customer,
+                first, 12, 12).replace("\"type\":\"earn\"", "\"type\":\"redeem\"")));
+        assertEquals("0", EmulatorAdmin.get(balance).trim());
+        assertEquals("0", EmulatorAdmin.get(otherBalance).trim());
+
+        assertAllowed(patchRoot(staff, earnUpdate(earnPath, firstPath, balance, customer,
+                first, 12, 12)));
+        assertEquals("12", EmulatorAdmin.get(balance).trim());
+        assertEquals("0", EmulatorAdmin.get(otherBalance).trim());
+        assertTrue(EmulatorAdmin.getObject(firstPath).getBoolean("pointsAwarded"));
+        assertFalse(EmulatorAdmin.getObject(secondPath).getBoolean("pointsAwarded"));
+    }
+
+    @Test
+    public void redeemLedger_cannotBeReusedOrNameAnotherOrderOrCustomer() throws Exception {
+        EmulatorAdmin.TestUser customer = newCustomer(120);
+        EmulatorAdmin.TestUser other = newCustomer(120);
+        String first = "rest-order-" + random();
+        String second = "rest-order-" + random();
+        String third = "rest-order-" + random();
+        trackOrder(first);
+        trackOrder(second);
+        trackOrder(third);
+        String balance = FirebaseNodes.USERS + "/" + customer.uid + "/pointsBalance";
+
+        assertAllowed(patchRoot(customer, redeemUpdate(customer, first, first, 70)));
+        assertEquals("70", EmulatorAdmin.get(balance).trim());
+
+        // A second reward order that reuses the first order's redeem record.
+        assertDenied(patchRoot(customer, redeemUpdate(customer, second, first, 20)));
+        // A reward order whose redeem record belongs to a different order.
+        assertDenied(patchRoot(customer, redeemUpdate(customer, second, third, 20)));
+        // A redeem record naming another customer, while this customer's points are spent.
+        assertDenied(patchRoot(customer, redeemUpdate(customer, second, second, 20)
+                .replace("\"userID\":" + JSONObject.quote(customer.uid) + ",\"orderID\"",
+                        "\"userID\":" + JSONObject.quote(other.uid) + ",\"orderID\"")));
+        // The right record but a deduction other than 50 points.
+        assertDenied(patchRoot(customer, redeemUpdate(customer, second, second, 30)));
+        assertEquals("70", EmulatorAdmin.get(balance).trim());
+        assertEquals("120", EmulatorAdmin.get(FirebaseNodes.USERS + "/" + other.uid
+                + "/pointsBalance").trim());
+        assertEquals("null", EmulatorAdmin.get(FirebaseNodes.ORDERS + "/" + second).trim());
+
+        assertAllowed(patchRoot(customer, redeemUpdate(customer, second, second, 20)));
+        assertEquals("20", EmulatorAdmin.get(balance).trim());
+    }
+
     // Helpers
 
     /**
@@ -505,23 +709,59 @@ public class RulesRestEmulatorTest {
 
     /**
      * Sends one reward redemption the way OrderRepository writes it: the order, its redeem
-     * record, and the balance 50 points lower, in a single update.
+     * record, the balance 50 points lower and the link to the record, in a single update.
      *
      * @return the HTTP status of the update
      */
     private static int redeem(@NonNull EmulatorAdmin.TestUser customer, @NonNull String orderId)
             throws Exception {
-        String userPath = FirebaseNodes.USERS + "/" + customer.uid;
-        String ledger = "{\"userID\":" + JSONObject.quote(customer.uid) + ",\"orderID\":"
-                + JSONObject.quote(orderId) + ",\"type\":\"redeem\",\"points\":-50}";
-        return patchRoot(customer, JSONObject.quote(FirebaseNodes.ORDERS + "/" + orderId) + ":"
-                + orderJson(orderId, customer.uid, 4.5, 4, true) + ","
-                + JSONObject.quote(FirebaseNodes.POINTS_TRANSACTION + "/" + orderId + "_redeem")
-                + ":" + ledger + "," + JSONObject.quote(userPath + "/pointsBalance") + ":0");
+        return patchRoot(customer, redeemUpdate(customer, orderId, orderId, 0));
     }
 
     /**
-     * Builds the multi-path update that awards points for a completed order.
+     * Builds the multi-path update that places a reward order, shaped like OrderRepository's:
+     * the order, a redeem record, the customer's new balance, and the customer's
+     * {@code pointsLastTransaction} link to the redeem record.
+     *
+     * @param orderId       the reward order to create
+     * @param ledgerOrderId the order the redeem record is stored under and names; the same as
+     *                      {@code orderId} for a legitimate redemption
+     * @param newBalance    the balance written in the same update
+     * @return the body of the update, without the surrounding braces
+     */
+    @NonNull
+    private static String redeemUpdate(@NonNull EmulatorAdmin.TestUser customer,
+                                       @NonNull String orderId, @NonNull String ledgerOrderId,
+                                       int newBalance) {
+        String userPath = FirebaseNodes.USERS + "/" + customer.uid;
+        return redeemRecords(customer, orderId, ledgerOrderId) + ","
+                + JSONObject.quote(userPath + "/pointsBalance") + ":" + newBalance + ","
+                + JSONObject.quote(userPath + "/" + RewardsHelper.POINTS_LAST_TRANSACTION) + ":"
+                + JSONObject.quote(ledgerOrderId + "_redeem");
+    }
+
+    /**
+     * Builds only the reward order and its redeem record, without any balance change or link,
+     * for combining several redemptions into one update.
+     *
+     * @return the body of the update, without the surrounding braces
+     */
+    @NonNull
+    private static String redeemRecords(@NonNull EmulatorAdmin.TestUser customer,
+                                        @NonNull String orderId, @NonNull String ledgerOrderId) {
+        String ledger = "{\"userID\":" + JSONObject.quote(customer.uid) + ",\"orderID\":"
+                + JSONObject.quote(ledgerOrderId) + ",\"type\":\"redeem\",\"points\":-50}";
+        return JSONObject.quote(FirebaseNodes.ORDERS + "/" + orderId) + ":"
+                + orderJson(orderId, customer.uid, 4.5, 4, true) + ","
+                + JSONObject.quote(FirebaseNodes.POINTS_TRANSACTION + "/" + ledgerOrderId
+                + "_redeem") + ":" + ledger;
+    }
+
+    /**
+     * Builds the multi-path update that awards points for a completed order, shaped like
+     * RewardsHelper's: the earn record, the order's points and award flag, the new balance
+     * and, for a positive award, the customer's {@code pointsLastTransaction} link to the
+     * earn record.
      *
      * @return the body of the update, without the surrounding braces
      */
@@ -529,10 +769,13 @@ public class RulesRestEmulatorTest {
     private static String earnUpdate(String earnPath, String orderPath, String balancePath,
                                      EmulatorAdmin.TestUser customer, String orderId,
                                      int points, int newBalance) {
+        String link = points > 0 ? ",\"" + FirebaseNodes.USERS + "/" + customer.uid + "/"
+                + RewardsHelper.POINTS_LAST_TRANSACTION + "\":"
+                + JSONObject.quote(earnPath.substring(earnPath.lastIndexOf('/') + 1)) : "";
         return "\"" + earnPath + "\":{\"userID\":" + JSONObject.quote(customer.uid)
                 + ",\"orderID\":" + JSONObject.quote(orderId) + ",\"type\":\"earn\",\"points\":"
                 + points + "},\"" + orderPath + "/pointsEarned\":" + points + ",\"" + orderPath
-                + "/pointsAwarded\":true,\"" + balancePath + "\":" + newBalance;
+                + "/pointsAwarded\":true,\"" + balancePath + "\":" + newBalance + link;
     }
 
     /**

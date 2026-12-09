@@ -531,11 +531,13 @@ public class AccountAndOrderEmulatorTest {
             throws InterruptedException {
         AtomicReference<OrderSubmitResult> result = new AtomicReference<>();
         CountDownLatch done = new CountDownLatch(1);
+        // An ordinary order: no reward, and no tax rate approved in advance.
         InstrumentationRegistry.getInstrumentation().runOnMainSync(() ->
-                new OrderRepository().submitOrder(orderId, PICKUP_DATE, pickup, lines, r -> {
-                    result.set(r);
-                    done.countDown();
-                }));
+                new OrderRepository().submitOrder(orderId, PICKUP_DATE, pickup, lines, false,
+                        r -> {
+                            result.set(r);
+                            done.countDown();
+                        }));
         assertTrue("No submit result", done.await(WAIT_SECONDS + 5, TimeUnit.SECONDS));
         return result.get();
     }
@@ -546,11 +548,11 @@ public class AccountAndOrderEmulatorTest {
         CountDownLatch done = new CountDownLatch(2);
         InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
             OrderRepository repository = new OrderRepository();
-            repository.submitOrder(orderId, PICKUP_DATE, PICKUP, lines, r -> {
+            repository.submitOrder(orderId, PICKUP_DATE, PICKUP, lines, false, r -> {
                 results.add(r);
                 done.countDown();
             });
-            repository.submitOrder(orderId, PICKUP_DATE, PICKUP, lines, r -> {
+            repository.submitOrder(orderId, PICKUP_DATE, PICKUP, lines, false, r -> {
                 results.add(r);
                 done.countDown();
             });
