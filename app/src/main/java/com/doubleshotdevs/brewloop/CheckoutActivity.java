@@ -21,10 +21,14 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
 import java.util.Locale;
+import java.util.HashMap;
+import java.util.Map;
 
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.ValueEventListener;
+import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.database.DatabaseReference;
 
 /**
  * Activity representing the checkout cart screen. Handles cart line item management,
@@ -44,6 +48,9 @@ public class CheckoutActivity extends AppCompatActivity {
     private String pendingOrderId;
     private boolean submitting;
     private CheckBox rewardCheckbox;
+    private final Map<String, String> menuImages = new HashMap<>();
+    private DatabaseReference menuReference;
+    private ValueEventListener menuImageListener;
 
     /**
      * Initializes the checkout screen, validates session, binds UI views, loads points and tax rates,
@@ -119,6 +126,107 @@ public class CheckoutActivity extends AppCompatActivity {
     }
 
     /**
+     * Starts listening for product image updates when
+     * the Checkout screen becomes visible.
+     */
+    @Override
+    protected void onStart() {
+
+        super.onStart();
+
+        // Load images only after successful initialization.
+        if (customerId != null && rewardCheckbox != null) {
+            loadMenuImages();
+        }
+    }
+
+    /**
+     * Removes the menu image listener when the Checkout
+     * screen is no longer visible.
+     */
+    @Override
+    protected void onStop() {
+
+        // Remove the listener to prevent unnecessary updates.
+        if (menuReference != null && menuImageListener != null) {
+
+            menuReference.removeEventListener(menuImageListener);
+            menuImageListener = null;
+        }
+
+        super.onStop();
+    }
+
+    /**
+     * Retrieves product image names from Firebase and keeps
+     * the cart images synchronized with the current menu.
+     */
+    private void loadMenuImages() {
+
+        // Avoid registering the same listener more than once.
+        if (menuImageListener != null) {
+            return;
+        }
+
+        menuReference = FirebaseAccess.node(FirebaseNodes.MENU_ITEMS);
+
+        menuImageListener = new ValueEventListener() {
+
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+
+                // Ignore callbacks from inactive listeners.
+                if (menuImageListener != this
+                        || isFinishing() || isDestroyed()) {
+                    return;
+                }
+
+                // Verify that the same customer is still signed in.
+                FirebaseUser user = FirebaseAccess.auth().getCurrentUser();
+
+                if (user == null || !user.getUid().equals(customerId)) {
+                    return;
+                }
+
+                // Remove outdated image information.
+                menuImages.clear();
+
+                // Retrieve the image name of every menu product.
+                for (DataSnapshot child : snapshot.getChildren()) {
+
+                    String itemId = child.getKey();
+
+                    String imageName = child.child("imageName")
+                            .getValue(String.class);
+
+                    // Associate the product ID with its image name.
+                    if (itemId != null && imageName != null) {
+
+                        menuImages.put(itemId, imageName);
+                    }
+                }
+
+                // Refresh the cart with the latest product images.
+                if (!submitting) {
+                    renderCart();
+                }
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+
+                // Keep existing images if Firebase cannot load new data.
+                android.util.Log.w("CheckoutActivity",
+                        "Unable to load menu images: "
+                                + error.getMessage());
+            }
+        };
+
+        // Listen for changes to product information.
+        menuReference.addValueEventListener(menuImageListener);
+    }
+
+    /**
      * Rebuilds the cart interface using the current cart items.
      *
      * Displays product images, names, unit prices, customization
@@ -146,13 +254,18 @@ public class CheckoutActivity extends AppCompatActivity {
                 rowParams.bottomMargin = 8;
                 row.setLayoutParams(rowParams);
 
+                // Create and size the product image.
                 ImageView image = new ImageView(this);
+
                 image.setLayoutParams(new LinearLayout.LayoutParams(200, 200));
+
                 image.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                String lowerName = item.getName().toLowerCase(Locale.US);
-                image.setImageResource(lowerName.contains("tea") ? R.drawable.pdf_artwork_4
-                        : lowerName.contains("chocolate") ? R.drawable.pdf_artwork_3
-                        : R.drawable.pdf_artwork_2);
+
+                // Retrieve the current image name using the Firebase item ID.
+                String imageName = menuImages.get(item.getItemId());
+
+                // Use the same product image as Menu and Favorites.
+                image.setImageResource(MenuAdapter.imageResourceFor(imageName));
 
                 LinearLayout details = new LinearLayout(this);
                 details.setOrientation(LinearLayout.VERTICAL);
