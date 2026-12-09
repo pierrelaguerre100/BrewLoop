@@ -42,7 +42,13 @@
 
     "Settings": {
       ".read": "auth != null",
-      ".write": "auth != null && root.child('Users').child(auth.uid).child('role').val() === 'manager'"
+      "taxRate": {
+        ".write": "auth != null && newData.exists() && root.child('Users').child(auth.uid).child('role').val() === 'manager'",
+        ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1"
+      },
+      "$other": {
+        ".validate": false
+      }
     },
 
     "Orders": {
@@ -79,7 +85,7 @@
           ".validate": "newData.isBoolean() && (data.exists() ? newData.val() === data.val() : (newData.val() === false || (newData.parent().parent().parent().child('PointsTransaction').child($orderId + '_redeem').child('userID').val() === auth.uid && !root.child('PointsTransaction').child($orderId + '_redeem').exists() && newData.parent().parent().parent().child('Users').child(auth.uid).child('pointsBalance').val() === root.child('Users').child(auth.uid).child('pointsBalance').val() - 50)))"
         },
         "pointsAwarded": {
-          ".write": "auth != null && data.val() === false && newData.val() === true && newData.parent().child('status').val() === 'Completed' && (root.child('Users').child(auth.uid).child('role').val() === 'staff' || root.child('Users').child(auth.uid).child('role').val() === 'manager')",
+          ".write": "auth != null && data.val() === false && newData.val() === true && newData.parent().child('status').val() === 'Completed' && (root.child('Users').child(auth.uid).child('role').val() === 'staff' || root.child('Users').child(auth.uid).child('role').val() === 'manager') && !root.child('PointsTransaction').child($orderId + '_earn').exists() && newData.parent().parent().parent().child('PointsTransaction').child($orderId + '_earn').child('orderID').val() === $orderId && newData.parent().parent().parent().child('PointsTransaction').child($orderId + '_earn').child('userID').val() === newData.parent().child('userID').val()",
           ".validate": "newData.isBoolean() && (data.exists() || newData.val() === false)"
         },
         "$other": {
@@ -111,7 +117,7 @@
           ".validate": "newData.isString() && newData.val().length <= 40"
         },
         "extraShots": {
-          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10 && newData.val() % 1 === 0"
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5 && newData.val() % 1 === 0"
         },
         "quantity": {
           ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 20 && newData.val() % 1 === 0"
@@ -130,7 +136,7 @@
       ".indexOn": ["userID"],
       "$txId": {
         ".read": "auth != null && data.exists() && (data.child('userID').val() === auth.uid || root.child('Users').child(auth.uid).child('role').val() === 'staff' || root.child('Users').child(auth.uid).child('role').val() === 'manager')",
-        ".write": "auth != null && !data.exists() && newData.child('orderID').isString() && ((newData.child('type').val() === 'redeem' && newData.child('userID').val() === auth.uid && newData.child('points').val() === -50 && $txId === newData.child('orderID').val() + '_redeem' && !root.child('Orders').child(newData.child('orderID').val()).exists() && newData.parent().parent().child('Orders').child(newData.child('orderID').val()).child('rewardApplied').val() === true && newData.parent().parent().child('Users').child(auth.uid).child('pointsBalance').val() === root.child('Users').child(auth.uid).child('pointsBalance').val() - 50) || (newData.child('type').val() === 'earn' && $txId === newData.child('orderID').val() + '_earn' && root.child('Orders').child(newData.child('orderID').val()).child('userID').val() === newData.child('userID').val() && root.child('Orders').child(newData.child('orderID').val()).child('pointsAwarded').val() === false && newData.parent().parent().child('Orders').child(newData.child('orderID').val()).child('pointsAwarded').val() === true && newData.child('points').val() === newData.parent().parent().child('Orders').child(newData.child('orderID').val()).child('pointsEarned').val() &&(root.child('Users').child(auth.uid).child('role').val() === 'staff' || root.child('Users').child(auth.uid).child('role').val() === 'manager')))",
+        ".write": "auth != null && !data.exists() && newData.child('orderID').isString() && ((newData.child('type').val() === 'redeem' && newData.child('userID').val() === auth.uid && newData.child('points').val() === -50 && $txId === newData.child('orderID').val() + '_redeem' && !root.child('Orders').child(newData.child('orderID').val()).exists() && newData.parent().parent().child('Orders').child(newData.child('orderID').val()).child('rewardApplied').val() === true && newData.parent().parent().child('Users').child(auth.uid).child('pointsBalance').val() === root.child('Users').child(auth.uid).child('pointsBalance').val() - 50) || (newData.child('type').val() === 'earn' && $txId === newData.child('orderID').val() + '_earn' && root.child('Orders').child(newData.child('orderID').val()).child('userID').val() === newData.child('userID').val() && root.child('Orders').child(newData.child('orderID').val()).child('pointsAwarded').val() === false && newData.parent().parent().child('Orders').child(newData.child('orderID').val()).child('pointsAwarded').val() === true && newData.child('points').val() === newData.parent().parent().child('Orders').child(newData.child('orderID').val()).child('pointsEarned').val() && newData.parent().parent().child('Users').child(newData.child('userID').val()).child('pointsBalance').val() === root.child('Users').child(newData.child('userID').val()).child('pointsBalance').val() + newData.child('points').val() && (root.child('Users').child(auth.uid).child('role').val() === 'staff' || root.child('Users').child(auth.uid).child('role').val() === 'manager')))",
         ".validate": "newData.hasChildren(['userID', 'orderID', 'type', 'points'])",
         "transactionID": {
           ".validate": "newData.val() === $txId"
