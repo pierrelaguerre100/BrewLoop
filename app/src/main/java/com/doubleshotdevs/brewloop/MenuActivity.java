@@ -37,6 +37,8 @@ public class MenuActivity extends AppCompatActivity {
 
     /** Category name representing all featured menu items. */
     private static final String FEATURED_CATEGORY = "Featured";
+    /** Category containing products specifically marked as featured drinks. */
+    private static final String FEATURED_DRINKS_CATEGORY = "Featured Drinks";
 
     /** Complete list of products loaded from Firebase or the preview menu. */
     private final List<MenuProduct> allItems = new ArrayList<>();
@@ -197,7 +199,7 @@ public class MenuActivity extends AppCompatActivity {
         Set<String> categories = new LinkedHashSet<>();
 
         for (MenuProduct item : allItems) {
-            if (item.getCategory() != null) {
+            if (!item.isArchived() && item.getCategory() != null) {
                 categories.add(item.getCategory());
             }
         }
@@ -232,28 +234,39 @@ public class MenuActivity extends AppCompatActivity {
     /**
      * Filters the menu products according to the currently selected category.
      *
-     * <p>The Featured category displays all products. Other tabs display
+     * <p>Archived products are excluded from the customer menu. The Featured
+     * category displays all non-archived products, while other tabs display
      * products matching their category name.</p>
      */
     private void applyFilter() {
         shownItems.clear();
 
-        if (FEATURED_CATEGORY.equals(selectedCategory)) {
-            shownItems.addAll(allItems);
+        for (MenuProduct item : allItems) {
 
-        } else {
-            for (MenuProduct item : allItems) {
-                if (selectedCategory != null
-                        && selectedCategory.equals(item.getCategory())) {
+            // Archived products are hidden from customers.
+            if (item.isArchived()) {
+                continue;
+            }
+
+            if (FEATURED_CATEGORY.equals(selectedCategory)) {
+                shownItems.add(item);
+
+            } else if (FEATURED_DRINKS_CATEGORY.equals(selectedCategory)) {
+
+                if (FEATURED_DRINKS_CATEGORY.equals(item.getCategory())) {
                     shownItems.add(item);
                 }
+
+            } else if (selectedCategory != null
+                    && selectedCategory.equals(item.getCategory())) {
+
+                shownItems.add(item);
             }
         }
 
         updateCategoryHeader();
         adapter.notifyDataSetChanged();
     }
-
     /**
      * Updates the category header title, subtitle, and image.
      *

@@ -67,10 +67,16 @@
             android:text="Edit" />
 
         <Button
-            android:id="@+id/btnDeleteProduct"
+            android:id="@+id/btnAvailability"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Mark Sold Out" />
+
+        <Button
+            android:id="@+id/btnDeleteProduct"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Delete" />
 
     </LinearLayout>
 

@@ -18,7 +18,12 @@ public class MenuProduct {
     private String description;
     private double basePrice;
     private boolean available = true;
+    /** Indicates whether the product has been archived by a manager. */
+    private boolean archived = false;
+
+    /** Indicates whether customers can customize the product. */
     private boolean customizable;
+
     /** Optional item-specific option keys such as size, milk, and shots. */
     private List<String> customizationOptions;
     private Map<String, Double> customizationPrices;
@@ -81,6 +86,25 @@ public class MenuProduct {
     /** @param available availability status to set */
     @PropertyName("isAvailable")
     public void setAvailable(boolean available) { this.available = available; }
+    /**
+     * Returns whether this product has been archived.
+     *
+     * @return true if the product is archived
+     */
+    @PropertyName("isArchived")
+    public boolean isArchived() {
+        return archived;
+    }
+
+    /**
+     * Sets whether this product is archived.
+     *
+     * @param archived true to hide the product from the customer menu
+     */
+    @PropertyName("isArchived")
+    public void setArchived(boolean archived) {
+        this.archived = archived;
+    }
 
     /** @return true if the item supports custom options (size, milk, shots) */
     @PropertyName("isCustomizable")
